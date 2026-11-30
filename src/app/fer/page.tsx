@@ -3,7 +3,7 @@ import { assignAction, updateExerciseAction } from "@/app/actions";
 import { BrandHeader } from "@/components/brand-header";
 import { listStudents } from "@/modules/students/repository";
 import { getStudentAssignment } from "@/modules/assignments/service";
-import { getAssignmentDays, listTemplates, weekdayNames } from "@/modules/routines/repository";
+import { getAssignmentDays, listAssignableTemplates, weekdayNames } from "@/modules/routines/repository";
 import { getStudentCompletions } from "@/modules/tracking/service";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function FerPage({ searchParams }: { searchParams: Promise<{ student?: string; day?: string }> }) {
   const params = await searchParams;
   const students = await listStudents();
-  const templates = await listTemplates();
+  const templates = await listAssignableTemplates();
   const chosen = students.find(student => student.id === Number(params.student)) ?? students[0];
   const assignment = chosen ? await getStudentAssignment(chosen.id) : null;
   const days = assignment ? await getAssignmentDays(assignment.id) : [];
@@ -24,6 +24,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
       <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Panel del entrenador</p>
       <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Rutinas y seguimiento</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">Asigná una plantilla y adaptá la copia de cada alumno.</p>
+      <nav className="mt-4 flex flex-wrap gap-2" aria-label="Herramientas de Fer"><Link className="btn btn-secondary text-sm" href="/fer/ejercicios">Biblioteca de ejercicios</Link><Link className="btn btn-secondary text-sm" href="/fer/plantillas">Editar plantillas</Link></nav>
 
       <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-7">
         <aside className="card h-fit p-4">
@@ -39,13 +40,13 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
             <section className="card p-4 sm:p-5">
               <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Alumno seleccionado</p>
               <h2 className="mt-1 text-xl font-bold">{chosen.name}</h2>
-              {assignment ? <p className="mt-2 text-sm text-muted">{assignment.template_name} · copia editable independiente</p> :
+              {assignment ? <p className="mt-2 text-sm text-muted">{assignment.template_name} · copia editable independiente</p> : templates.length ?
                 <form action={assignAction} className="mt-5 grid gap-3 sm:max-w-sm">
                   <input type="hidden" name="studentId" value={chosen.id} />
                   <label className="text-sm font-semibold" htmlFor="templateId">Asignar plantilla</label>
                   <select id="templateId" name="templateId" className="field" required>{templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select>
                   <button className="btn btn-primary w-full" type="submit">Asignar rutina</button>
-                </form>}
+                </form> : <p className="mt-3 text-sm text-muted">Creá una plantilla con al menos un ejercicio antes de asignarla.</p>}
             </section>
 
             {assignment && day && <section className="card min-w-0 p-4 sm:p-5">
@@ -67,6 +68,8 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
                       <label className="min-w-0 text-sm">Peso<input className="field mt-1" name="weight" defaultValue={exercise.weight ?? ""} /></label>
                       <label className="min-w-0 text-sm">RPE<input className="field mt-1" name="rpe" defaultValue={exercise.rpe ?? ""} /></label>
                       <label className="min-w-0 text-sm">Pausa<input className="field mt-1" name="rest" defaultValue={exercise.rest ?? ""} /></label>
+                      <label className="min-w-0 text-sm md:col-span-2">Descripción<textarea className="field mt-1" name="description" defaultValue={exercise.description ?? ""} /></label>
+                      <label className="min-w-0 text-sm md:col-span-2">Instrucciones<textarea className="field mt-1" name="instructions" defaultValue={exercise.instructions ?? ""} /></label>
                       <label className="min-w-0 text-sm md:col-span-2">Comentarios<textarea className="field mt-1" name="comments" defaultValue={exercise.comments ?? ""} /></label>
                       <button className="btn btn-primary w-full md:col-span-2" type="submit">Guardar cambios</button>
                     </form>

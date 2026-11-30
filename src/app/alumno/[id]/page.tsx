@@ -43,7 +43,9 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
             <h3 className="text-xs font-bold uppercase tracking-widest text-accent-soft">{block.name}</h3>
             <ol className="mt-3 divide-y divide-line">{block.exercises.map((exercise, index) => <li key={exercise.id} className="flex min-w-0 gap-3 py-3 first:pt-0 last:pb-0">
               <span className="grid size-7 shrink-0 place-items-center rounded-md bg-panel-raised text-xs font-bold text-accent">{index + 1}</span>
-              <div className="min-w-0"><strong className="block text-sm leading-snug">{exercise.name}</strong><p className="mt-1 text-xs text-muted">{exercise.sets ? `${exercise.sets} series` : ""}{exercise.sets && exercise.prescription ? " · " : ""}{exercise.prescription}</p>
+              <div className="min-w-0"><strong className="block text-sm leading-snug">{exercise.name}</strong>{exercise.work_type_name && <span className="mt-1 inline-block text-[11px] font-semibold uppercase tracking-wide text-accent-soft">{exercise.work_type_name}</span>}<p className="mt-1 text-xs text-muted">{exercise.sets ? `${exercise.sets} series` : ""}{exercise.sets && exercise.prescription ? " · " : ""}{exercise.prescription}</p>
+                {exercise.description && <p className="mt-2 text-xs leading-relaxed text-muted">{exercise.description}</p>}
+                {exercise.instructions && <p className="mt-1 text-xs leading-relaxed text-ink">{exercise.instructions}</p>}
                 {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-1 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso: ${exercise.weight}`, exercise.rpe && `RPE: ${exercise.rpe}`, exercise.rest && `Pausa: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
               </div>
             </li>)}</ol>
