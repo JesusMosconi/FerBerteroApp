@@ -1,0 +1,61 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { completeDayAction } from "@/app/actions";
+import { BrandHeader } from "@/components/brand-header";
+import { getStudent } from "@/modules/students/repository";
+import { getStudentAssignment } from "@/modules/assignments/service";
+import { getAssignmentDays, weekdayNames } from "@/modules/routines/repository";
+import { getStudentCompletions } from "@/modules/tracking/service";
+
+export const dynamic = "force-dynamic";
+
+export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string }> }) {
+  const { id } = await params;
+  const query = await searchParams;
+  const student = await getStudent(Number(id));
+  if (!student) notFound();
+  const assignment = await getStudentAssignment(student.id);
+  const days = assignment ? await getAssignmentDays(assignment.id) : [];
+  const today = new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Buenos_Aires", weekday: "long" }).format(new Date());
+  const todayIndex = ["", "monday", "tuesday", "wednesday", "thursday", "friday"].indexOf(today.toLowerCase());
+  const selected = days.find(day => day.weekday === Number(query.day)) ?? days.find(day => day.weekday === todayIndex) ?? days[0];
+  const completions = await getStudentCompletions(student.id);
+
+  return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-20 pt-5 sm:px-8 sm:pt-8">
+    <BrandHeader view="Alumno" />
+    <div className="mx-auto w-full max-w-2xl">
+      <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Hola, {student.name}</p>
+      <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Tu entrenamiento</h1>
+      <p className="mt-3 text-sm text-muted">{assignment?.template_name ?? "Tu rutina aparecerá cuando Fer la asigne."}</p>
+
+      {selected ? <>
+        <nav aria-label="Días de entrenamiento" className="day-strip mt-6 flex max-w-full gap-2 overflow-x-auto pb-2">
+          {days.map(day => <Link key={day.id} href={`/alumno/${student.id}?day=${day.weekday}`} className={`btn shrink-0 text-sm ${selected.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[day.weekday]}</Link>)}
+        </nav>
+        <section className="mt-3 border-l-4 border-accent bg-panel px-4 py-4 sm:px-5">
+          <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">{weekdayNames[selected.weekday]} · día planificado</p>
+          <h2 className="mt-2 text-xl font-bold">{selected.title}</h2>
+          <p className="mt-2 text-xs leading-relaxed text-muted">Si entrenás otro día, la fecha real queda registrada por separado.</p>
+        </section>
+
+        <div className="mt-5 space-y-4">
+          {selected.blocks.map(block => <section key={block.id} className="card mx-auto w-full max-w-xl p-4 sm:p-5">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-accent-soft">{block.name}</h3>
+            <ol className="mt-3 divide-y divide-line">{block.exercises.map((exercise, index) => <li key={exercise.id} className="flex min-w-0 gap-3 py-3 first:pt-0 last:pb-0">
+              <span className="grid size-7 shrink-0 place-items-center rounded-md bg-panel-raised text-xs font-bold text-accent">{index + 1}</span>
+              <div className="min-w-0"><strong className="block text-sm leading-snug">{exercise.name}</strong><p className="mt-1 text-xs text-muted">{exercise.sets ? `${exercise.sets} series` : ""}{exercise.sets && exercise.prescription ? " · " : ""}{exercise.prescription}</p>
+                {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-1 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso: ${exercise.weight}`, exercise.rpe && `RPE: ${exercise.rpe}`, exercise.rest && `Pausa: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
+              </div>
+            </li>)}</ol>
+          </section>)}
+        </div>
+
+        <form action={completeDayAction} className="mx-auto mt-6 w-full max-w-xl">
+          <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="day" value={selected.weekday} />
+          <button type="submit" className="btn btn-primary w-full">Marcar entrenamiento como completado</button>
+          <p className="mt-2 text-center text-xs text-muted">{completions.some(completion => completion.weekday === selected.weekday) ? "Ya existe un registro para este día planificado." : "La fecha real se registra al completar."}</p>
+        </form>
+      </> : <p className="card mt-6 p-4 text-sm">Todavía no tenés una rutina asignada.</p>}
+    </div>
+  </main>;
+}

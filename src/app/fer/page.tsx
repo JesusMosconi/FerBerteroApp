@@ -1,0 +1,87 @@
+import Link from "next/link";
+import { assignAction, updateExerciseAction } from "@/app/actions";
+import { BrandHeader } from "@/components/brand-header";
+import { listStudents } from "@/modules/students/repository";
+import { getStudentAssignment } from "@/modules/assignments/service";
+import { getAssignmentDays, listTemplates, weekdayNames } from "@/modules/routines/repository";
+import { getStudentCompletions } from "@/modules/tracking/service";
+
+export const dynamic = "force-dynamic";
+
+export default async function FerPage({ searchParams }: { searchParams: Promise<{ student?: string; day?: string }> }) {
+  const params = await searchParams;
+  const students = await listStudents();
+  const templates = await listTemplates();
+  const chosen = students.find(student => student.id === Number(params.student)) ?? students[0];
+  const assignment = chosen ? await getStudentAssignment(chosen.id) : null;
+  const days = assignment ? await getAssignmentDays(assignment.id) : [];
+  const day = days.find(item => item.weekday === Number(params.day)) ?? days[0];
+  const completions = chosen ? await getStudentCompletions(chosen.id) : [];
+
+  return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
+    <BrandHeader view="Fer" />
+    <div className="mx-auto max-w-4xl">
+      <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Panel del entrenador</p>
+      <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Rutinas y seguimiento</h1>
+      <p className="mt-3 text-sm leading-relaxed text-muted">Asigná una plantilla y adaptá la copia de cada alumno.</p>
+
+      <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-7">
+        <aside className="card h-fit p-4">
+          <h2 className="text-xs font-bold uppercase tracking-widest text-accent-soft">Alumnos ficticios</h2>
+          <nav className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-1" aria-label="Elegir alumno">
+            {students.map(student => <Link key={student.id} href={`/fer?student=${student.id}`} className={`btn min-w-0 text-xs sm:text-sm ${chosen?.id === student.id ? "btn-primary" : "btn-secondary"}`}>{student.name}</Link>)}
+          </nav>
+          <p className="mt-4 text-xs leading-relaxed text-muted">Identidades de prueba; no hay autenticación.</p>
+        </aside>
+
+        <div className="min-w-0 space-y-4 lg:max-w-2xl">
+          {chosen && <>
+            <section className="card p-4 sm:p-5">
+              <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Alumno seleccionado</p>
+              <h2 className="mt-1 text-xl font-bold">{chosen.name}</h2>
+              {assignment ? <p className="mt-2 text-sm text-muted">{assignment.template_name} · copia editable independiente</p> :
+                <form action={assignAction} className="mt-5 grid gap-3 sm:max-w-sm">
+                  <input type="hidden" name="studentId" value={chosen.id} />
+                  <label className="text-sm font-semibold" htmlFor="templateId">Asignar plantilla</label>
+                  <select id="templateId" name="templateId" className="field" required>{templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select>
+                  <button className="btn btn-primary w-full" type="submit">Asignar rutina</button>
+                </form>}
+            </section>
+
+            {assignment && day && <section className="card min-w-0 p-4 sm:p-5">
+              <h2 className="text-lg font-black uppercase">Personalizar rutina</h2>
+              <nav className="day-strip mt-3 flex max-w-full gap-2 overflow-x-auto pb-2" aria-label="Días de la rutina">
+                {days.map(item => <Link key={item.id} href={`/fer?student=${chosen.id}&day=${item.weekday}`} className={`btn shrink-0 text-sm ${item.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[item.weekday]}</Link>)}
+              </nav>
+              <h3 className="mt-3 border-l-2 border-accent pl-3 text-base font-bold">{day.title}</h3>
+              <div className="mt-4 space-y-5">
+                {day.blocks.map(block => <section key={block.id}>
+                  <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-accent-soft">{block.name}</h4>
+                  <div className="space-y-2">{block.exercises.map(exercise => <details key={exercise.id} className="min-w-0 rounded-lg border border-line bg-panel-raised p-3 sm:p-4">
+                    <summary className="cursor-pointer text-sm font-semibold leading-snug">{exercise.name}<span className="mt-1 block text-xs font-normal text-muted">{exercise.sets ? `${exercise.sets} series` : ""} {exercise.prescription}</span></summary>
+                    <form action={updateExerciseAction} className="mt-4 grid min-w-0 gap-3 border-t border-line pt-4 md:grid-cols-2">
+                      <input type="hidden" name="id" value={exercise.id} /><input type="hidden" name="studentId" value={chosen.id} /><input type="hidden" name="day" value={day.weekday} />
+                      <label className="min-w-0 text-sm md:col-span-2">Ejercicio<input className="field mt-1" name="name" defaultValue={exercise.name} required maxLength={120} /></label>
+                      <label className="min-w-0 text-sm">Series<input className="field mt-1" name="sets" type="number" min="1" max="100" defaultValue={exercise.sets ?? ""} /></label>
+                      <label className="min-w-0 text-sm">Repeticiones o tiempo<input className="field mt-1" name="prescription" defaultValue={exercise.prescription ?? ""} /></label>
+                      <label className="min-w-0 text-sm">Peso<input className="field mt-1" name="weight" defaultValue={exercise.weight ?? ""} /></label>
+                      <label className="min-w-0 text-sm">RPE<input className="field mt-1" name="rpe" defaultValue={exercise.rpe ?? ""} /></label>
+                      <label className="min-w-0 text-sm">Pausa<input className="field mt-1" name="rest" defaultValue={exercise.rest ?? ""} /></label>
+                      <label className="min-w-0 text-sm md:col-span-2">Comentarios<textarea className="field mt-1" name="comments" defaultValue={exercise.comments ?? ""} /></label>
+                      <button className="btn btn-primary w-full md:col-span-2" type="submit">Guardar cambios</button>
+                    </form>
+                  </details>)}</div>
+                </section>)}
+              </div>
+            </section>}
+
+            <section className="card p-4 sm:p-5">
+              <h2 className="text-lg font-black uppercase">Seguimiento</h2>
+              {completions.length ? <ul className="mt-3 space-y-2">{completions.map((completion, index) => <li key={index} className="rounded-lg border border-line bg-panel-raised p-3 text-sm"><strong className="text-accent-soft">{weekdayNames[completion.weekday]} planificado</strong><span className="mt-1 block text-muted">{completion.title} · realizado el {completion.performed_on}</span></li>)}</ul> : <p className="mt-3 text-sm text-muted">Todavía no hay entrenamientos completados.</p>}
+            </section>
+          </>}
+        </div>
+      </div>
+    </div>
+  </main>;
+}

@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #0d0d0d;
+  --color-panel: #1c1b1b;
+  --color-panel-raised: #2a2a2a;
+  --color-line: #353534;
+  --color-ink: #e5e2e1;
+  --color-muted: #d1b7a9;
+  --color-accent: #f97316;
+  --color-accent-soft: #ffb690;
+}
+
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html { overflow-x: hidden; }
+body { margin: 0; overflow-x: hidden; background: #0d0d0d; color: #e5e2e1; font-family: Arial, Helvetica, sans-serif; }
+button, input, select, textarea { font: inherit; }
+button, a, input, select, textarea { touch-action: manipulation; }
+a { text-decoration: none; }
+::selection { background: #f97316; color: #0d0d0d; }
+.card { min-width: 0; border: 1px solid #353534; border-radius: .9rem; background: #1c1b1b; }
+.field { display: block; width: 100%; min-width: 0; min-height: 46px; border: 1px solid #55524f; border-radius: .65rem; padding: .65rem .75rem; background: #131313; color: #e5e2e1; }
+.field:focus-visible, .btn:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid #ffb690; outline-offset: 2px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; border: 1px solid transparent; border-radius: .65rem; padding: .65rem .9rem; font-weight: 700; text-align: center; }
+.btn-primary { background: #f97316; color: #241006; }
+.btn-primary:hover { background: #ffb690; }
+.btn-secondary { border-color: #55524f; background: #2a2a2a; color: #e5e2e1; }
+.btn-secondary:hover { border-color: #f97316; }
+.day-strip { scrollbar-width: thin; scrollbar-color: #f97316 #1c1b1b; }
