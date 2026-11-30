@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { BrandHeader } from "@/components/brand-header";
+import { listCatalogExercises, listWorkTypes } from "@/modules/exercises/service";
+import { createCatalogAction, updateCatalogAction, archiveCatalogAction } from "@/app/fer/manage-actions";
+
+export const dynamic = "force-dynamic";
+
+export default async function CatalogPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const [types, exercises, params] = await Promise.all([listWorkTypes(), listCatalogExercises(), searchParams]);
+  return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
+    <BrandHeader view="Fer" />
+    <div className="mx-auto max-w-2xl">
+      <Link href="/fer" className="text-sm font-bold text-accent-soft">← Volver al panel</Link>
+      <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-accent">Biblioteca de Fer</p>
+      <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Ejercicios</h1>
+      <p className="mt-3 text-sm leading-relaxed text-muted">Creá ejercicios reutilizables. Editar esta ficha no cambia las rutinas que ya los copiaron.</p>
+      {params.error && <p role="alert" className="mt-4 rounded-lg border border-accent p-3 text-sm text-accent-soft">No se pudo guardar. Revisá los campos o si ya existe un ejercicio con ese nombre y tipo.</p>}
+
+      <section className="card mt-6 p-4 sm:p-5">
+        <h2 className="text-lg font-black uppercase">Nuevo ejercicio</h2>
+        <form action={createCatalogAction} className="mt-4 grid gap-3">
+          <label className="text-sm">Nombre<input name="name" className="field mt-1" required maxLength={120} /></label>
+          <label className="text-sm">Tipo de trabajo<select name="workTypeId" className="field mt-1" required>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
+          <label className="text-sm">Descripción<textarea name="description" className="field mt-1" maxLength={1000} rows={2} /></label>
+          <label className="text-sm">Instrucciones<textarea name="instructions" className="field mt-1" maxLength={2000} rows={3} /></label>
+          <button type="submit" className="btn btn-primary w-full">Crear ejercicio</button>
+        </form>
+      </section>
+
+      <section className="mt-7">
+        <div className="flex items-end justify-between gap-3"><h2 className="text-lg font-black uppercase">Biblioteca</h2><span className="text-sm text-muted">{exercises.length} ejercicios</span></div>
+        {exercises.length === 0 ? <p className="card mt-3 p-4 text-sm text-muted">Todavía no hay ejercicios. Creá el primero para usarlo en una plantilla.</p> :
+          <div className="mt-3 space-y-2">{exercises.map(exercise => <details key={exercise.id} className="card p-4">
+            <summary className="cursor-pointer text-sm font-bold">{exercise.name}<span className="mt-1 block text-xs font-normal text-accent-soft">{exercise.work_type_name}</span></summary>
+            <form action={updateCatalogAction} className="mt-4 grid gap-3 border-t border-line pt-4">
+              <input type="hidden" name="exerciseId" value={exercise.id} />
+              <label className="text-sm">Nombre<input name="name" className="field mt-1" defaultValue={exercise.name} required maxLength={120} /></label>
+              <label className="text-sm">Tipo de trabajo<select name="workTypeId" className="field mt-1" defaultValue={exercise.work_type_id}>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
+              <label className="text-sm">Descripción<textarea name="description" className="field mt-1" defaultValue={exercise.description} maxLength={1000} rows={2} /></label>
+              <label className="text-sm">Instrucciones<textarea name="instructions" className="field mt-1" defaultValue={exercise.instructions} maxLength={2000} rows={3} /></label>
+              <button type="submit" className="btn btn-primary w-full">Guardar cambios</button>
+            </form>
+            <details className="mt-4 border-t border-line pt-3"><summary className="cursor-pointer text-xs text-muted">Archivar ejercicio</summary><p className="mt-2 text-xs text-muted">Dejará de aparecer para plantillas nuevas. Las copias existentes se conservan.</p><form action={archiveCatalogAction} className="mt-2"><input type="hidden" name="exerciseId" value={exercise.id} /><button type="submit" className="btn btn-secondary text-sm">Confirmar archivo</button></form></details>
+          </details>)}</div>}
+      </section>
+    </div>
+  </main>;
+}

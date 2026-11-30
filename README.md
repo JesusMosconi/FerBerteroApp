@@ -9,7 +9,7 @@ Demo mobile-first de entrenador y alumnos con Next.js App Router, TypeScript, Ta
 
 ## Preparación
 
-En esta máquina ya quedó preparada una instancia PostgreSQL local de prueba en `.local/pg-data` y su conexión privada en `.env.local`. Mientras el servidor de base esté activo, solo necesitás `npm run dev` y abrir `http://localhost:3000`. Después de reiniciar Windows, iniciá primero la base con:
+En esta máquina, `.env.local` puede apuntar a Neon en lugar de la instancia PostgreSQL local. Verificá qué base elegiste antes de ejecutar migraciones o el seed. Si usás la instancia local anterior, después de reiniciar Windows iniciá primero la base con:
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe' -D '.local\pg-data' -o '-h 127.0.0.1 -p 55432' -l '.local\pg.log' start
@@ -37,7 +37,14 @@ Los archivos `.local/` y `.env.local` están excluidos de Git. La siguiente prep
 
 4. Abrí `http://localhost:3000`. Elegí **Vista Fer** o una identidad ficticia. En Fer, asigná la plantilla a cada alumno, editá un ejercicio y consultá Seguimiento. En la vista alumno, cambiá de día y marcá un entrenamiento como completado.
 
-El seed es idempotente y no modifica copias ya asignadas. La migración SQL está en `migrations/001_initial.sql`.
+El seed es idempotente y no modifica copias ya asignadas. `npm run db:migrate` aplica, en orden, las migraciones SQL de `migrations/`, incluida `002_exercise_catalog.sql`. Para migraciones en Neon, usá una conexión directa, no la URL del pooler; mantené esa conexión fuera de Git.
+
+## Biblioteca y plantillas
+
+En **Vista Fer**, abrí **Ejercicios** para crear fichas con nombre, tipo de trabajo, descripción e instrucciones. Después abrí **Plantillas** para crear una rutina, agregar días, bloques y ejercicios de la biblioteca, y ajustar series o indicaciones. Una ficha modificada no cambia los ejercicios ya copiados en plantillas; una plantilla modificada solo afecta a las asignaciones nuevas. Las asignaciones existentes se pueden personalizar por alumno desde el panel de Fer.
+Una plantilla nueva se puede asignar cuando contiene al menos un ejercicio.
+
+Los tipos de trabajo iniciales son Movilidad, Activación, Fuerza, Resistencia, Estabilidad y Acondicionamiento. Los ejercicios de la plantilla precargada permanecen en ella, pero no se importan automáticamente a la biblioteca.
 
 ## Dos dispositivos
 
@@ -50,6 +57,8 @@ npm test
 npm run typecheck
 npm run build
 ```
+
+Para correr también la prueba de integración contra una base **desechable** ya migrada y con seed, establecé `FER_DB_TEST_URL` con su URL y ejecutá `npm test`. La prueba crea y elimina datos de prueba; nunca la apuntes a la base que usás para la demo.
 
 Para comprobar persistencia, asigná la plantilla a ambos alumnos, cambiá el lunes de uno, verificá que el otro no cambió, completá el lunes desde la vista alumno y recargá Seguimiento en Fer. El día planificado es `weekday` (lunes=1…viernes=5); la fecha real se guarda en `completions.performed_on` con zona horaria de Buenos Aires.
 
