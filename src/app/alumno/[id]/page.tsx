@@ -6,11 +6,14 @@ import { getStudent } from "@/modules/students/repository";
 import { getStudentAssignment } from "@/modules/assignments/service";
 import { getAssignmentDays, weekInput, weekdayNames } from "@/modules/routines/repository";
 import { getStudentCompletions } from "@/modules/tracking/service";
+import { requireClient } from "@/modules/auth/session";
+import { logoutAction } from "@/app/auth-actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string; week?: string }> }) {
   const { id } = await params;
+  await requireClient(Number(id));
   const query = await searchParams;
   const week = weekInput.safeParse(query.week).success ? weekInput.parse(query.week) : 1;
   const student = await getStudent(Number(id));
@@ -28,6 +31,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
       <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Hola, {student.name}</p>
       <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Tu entrenamiento</h1>
       <p className="mt-3 text-sm text-muted">{assignment?.template_name ?? "Tu rutina aparecerá cuando Fer la asigne."}</p>
+      <nav className="mt-4 flex gap-4 text-xs font-semibold text-accent-soft"><a href="/change-password">Cambiar contraseña</a><form action={logoutAction}><button type="submit">Cerrar sesión</button></form></nav>
 
       {selected ? <>
         <nav aria-label="Semanas del mesociclo" className="day-strip mt-6 flex max-w-full gap-2 overflow-x-auto pb-2">

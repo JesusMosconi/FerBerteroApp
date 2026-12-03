@@ -35,7 +35,8 @@ Los archivos `.local/` y `.env.local` están excluidos de Git. La siguiente prep
    npm run dev
    ```
 
-4. Abrí `http://localhost:3000`. Elegí **Vista Fer** o una identidad ficticia. En Fer, asigná la plantilla a cada alumno, editá un ejercicio y consultá Seguimiento. En la vista alumno, cambiá de día y marcá un entrenamiento como completado.
+4. Creá la cuenta inicial del entrenador con `FER_BOOTSTRAP_USERNAME` y `FER_BOOTSTRAP_PASSWORD` definidos en el entorno, y ejecutá `npm run auth:bootstrap`. La contraseña debe tener al menos 12 caracteres. No la guardes en el repositorio.
+5. Abrí `http://localhost:3000` e ingresá como entrenador. Desde **Clientes** creá cuentas con contraseñas temporales; cada cliente deberá cambiarlas en su primer acceso.
 
 El seed es idempotente y no modifica copias ya asignadas. `npm run db:migrate` aplica, en orden, las migraciones SQL de `migrations/`, incluida `002_exercise_catalog.sql`. Para migraciones en Neon, usá una conexión directa, no la URL del pooler; mantené esa conexión fuera de Git.
 
@@ -50,7 +51,7 @@ Los tipos de trabajo iniciales son Movilidad, Activación, Fuerza, Resistencia, 
 
 ## Dos dispositivos
 
-Por seguridad, `npm run dev` escucha solo en el equipo local. Para una prueba acotada en la misma red privada, detené ese servidor y ejecutá `npm run dev:lan`; luego abrí `http://IP_LOCAL_DEL_EQUIPO:3000` en ambos dispositivos. Ambos deben conectarse a **la misma instancia de Next.js**, cuya `DATABASE_URL` apunta a una única base PostgreSQL. No redirijas el puerto a Internet ni uses una red pública: el selector de identidades es solo un mecanismo de demo, no autenticación. Para producción hacen falta autenticación, autorización y controles de acceso reales.
+Por seguridad, `npm run dev` escucha solo en el equipo local. Para una prueba acotada en la misma red privada, detené ese servidor y ejecutá `npm run dev:lan`; luego abrí `http://IP_LOCAL_DEL_EQUIPO:3000` en ambos dispositivos. Ambos deben conectarse a **la misma instancia de Next.js**, cuya `DATABASE_URL` apunta a una única base PostgreSQL. No expongas una instancia de desarrollo a Internet; antes de usar datos reales revisá el despliegue, la recuperación de cuentas y el monitoreo de accesos.
 
 ## Verificación
 

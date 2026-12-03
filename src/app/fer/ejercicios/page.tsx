@@ -2,10 +2,12 @@ import Link from "next/link";
 import { BrandHeader } from "@/components/brand-header";
 import { listCatalogExercises, listWorkTypes } from "@/modules/exercises/service";
 import { createCatalogAction, updateCatalogAction, archiveCatalogAction } from "@/app/fer/manage-actions";
+import { requireCoach } from "@/modules/auth/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  await requireCoach();
   const [types, exercises, params] = await Promise.all([listWorkTypes(), listCatalogExercises(), searchParams]);
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
     <BrandHeader view="Fer" />

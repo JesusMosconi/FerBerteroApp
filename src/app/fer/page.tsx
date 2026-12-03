@@ -5,10 +5,13 @@ import { listStudents } from "@/modules/students/repository";
 import { getStudentAssignment } from "@/modules/assignments/service";
 import { getAssignmentDays, listAssignableTemplates, weekInput, weekdayNames } from "@/modules/routines/repository";
 import { getStudentCompletions } from "@/modules/tracking/service";
+import { requireCoach } from "@/modules/auth/session";
+import { logoutAction } from "@/app/auth-actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function FerPage({ searchParams }: { searchParams: Promise<{ student?: string; day?: string; week?: string }> }) {
+  await requireCoach();
   const params = await searchParams;
   const week = weekInput.safeParse(params.week).success ? weekInput.parse(params.week) : 1;
   const students = await listStudents();
@@ -25,15 +28,15 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
       <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Panel del entrenador</p>
       <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Rutinas y seguimiento</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">Asigná una plantilla y adaptá la copia de cada alumno.</p>
-      <nav className="mt-4 flex flex-wrap gap-2" aria-label="Herramientas de Fer"><Link className="btn btn-secondary text-sm" href="/fer/ejercicios">Biblioteca de ejercicios</Link><Link className="btn btn-secondary text-sm" href="/fer/plantillas">Editar plantillas</Link></nav>
+      <nav className="mt-4 flex flex-wrap gap-2" aria-label="Herramientas de Fer"><Link className="btn btn-secondary text-sm" href="/fer/ejercicios">Biblioteca de ejercicios</Link><Link className="btn btn-secondary text-sm" href="/fer/plantillas">Editar plantillas</Link><Link className="btn btn-secondary text-sm" href="/fer/clientes">Clientes</Link><Link className="btn btn-secondary text-sm" href="/change-password">Contraseña</Link><form action={logoutAction}><button className="btn btn-secondary text-sm" type="submit">Salir</button></form></nav>
 
       <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-7">
         <aside className="card h-fit p-4">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-accent-soft">Alumnos ficticios</h2>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-accent-soft">Clientes</h2>
           <nav className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-1" aria-label="Elegir alumno">
             {students.map(student => <Link key={student.id} href={`/fer?student=${student.id}`} className={`btn min-w-0 text-xs sm:text-sm ${chosen?.id === student.id ? "btn-primary" : "btn-secondary"}`}>{student.name}</Link>)}
           </nav>
-          <p className="mt-4 text-xs leading-relaxed text-muted">Identidades de prueba; no hay autenticación.</p>
+          <p className="mt-4 text-xs leading-relaxed text-muted">Los alumnos precargados de la demo no tienen acceso hasta que se les cree una cuenta.</p>
         </aside>
 
         <div className="min-w-0 space-y-4 lg:max-w-2xl">

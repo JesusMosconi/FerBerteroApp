@@ -6,6 +6,7 @@ import { createTemplate, addTemplateDay, addTemplateBlock, addTemplateExercise, 
 import { assignTemplate, getStudentAssignment, updateExercise } from "../src/modules/assignments/service";
 import { getAssignmentDays } from "../src/modules/routines/repository";
 import { completeDay } from "../src/modules/tracking/service";
+import { authenticate, changePassword, createClientAccount, createSession, disableClientAccount, getSessionAccount, listClientAccounts } from "../src/modules/auth/service";
 
 test("catalog and template edits preserve assignment snapshots", { skip: !process.env.FER_DB_TEST_URL }, async () => {
   process.env.DATABASE_URL = process.env.FER_DB_TEST_URL;
@@ -58,5 +59,28 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.equal(await completeDay({ studentId: students[0].id, dayId: firstDays[0].id }), true);
   await assert.rejects(updateExercise({ id: firstExercise.id, studentId: students[0].id, name: "Retroactive edit", sets: "4", prescription: "8–12", weight: "", rpe: "", rest: "", comments: "" }));
   assert.equal((await getAssignmentDays(first.id, 1))[0].blocks[0].exercises[0].name, "Personalized press");
+
+  const loginName = `client.${Date.now()}`;
+  await createClientAccount({ name: `Auth client ${Date.now()}`, username: loginName, temporaryPassword: "Temporary-test-passphrase-42" });
+  const clientAccount = (await listClientAccounts()).find(account => account.username === loginName);
+  assert.ok(clientAccount);
+  assert.equal(await authenticate({ username: loginName, password: "wrong" }), null);
+  const firstLogin = await authenticate({ username: loginName, password: "Temporary-test-passphrase-42" });
+  assert.ok(firstLogin);
+  assert.equal(firstLogin.must_change_password, true);
+  const firstToken = await createSession(firstLogin.id, firstLogin.credentialHash);
+  assert.equal((await getSessionAccount(firstToken))?.student_id, clientAccount.student_id);
+  await changePassword(firstLogin.id, { currentPassword: "Temporary-test-passphrase-42", newPassword: "Changed-test-passphrase-84" });
+  await assert.rejects(createSession(firstLogin.id, firstLogin.credentialHash));
+  assert.equal(await getSessionAccount(firstToken), null);
+  assert.equal(await authenticate({ username: loginName, password: "Temporary-test-passphrase-42" }), null);
+  const changedLogin = await authenticate({ username: loginName, password: "Changed-test-passphrase-84" });
+  assert.ok(changedLogin);
+  assert.equal(changedLogin.must_change_password, false);
+  const secondToken = await createSession(firstLogin.id, changedLogin.credentialHash);
+  await disableClientAccount(clientAccount.id);
+  assert.equal(await getSessionAccount(secondToken), null);
+  assert.equal(await authenticate({ username: loginName, password: "Changed-test-passphrase-84" }), null);
+  assert.equal((await pool().query("SELECT 1 FROM students WHERE id=$1", [clientAccount.student_id])).rowCount, 1);
   await pool().end();
 });

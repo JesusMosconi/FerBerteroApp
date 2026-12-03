@@ -7,6 +7,6 @@ export function BrandHeader({view}:{view?:string}) {
       <Image src="/imagenes/Logo-Manny.avif" alt="" width={68} height={46} priority className="h-11 w-16 shrink-0 object-contain" />
       <span className="truncate text-sm font-black uppercase tracking-wider text-ink">FerBertero<span className="text-accent">App</span></span>
     </Link>
-    {view ? <span className="shrink-0 rounded-md border border-accent/50 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-accent-soft sm:text-xs">{view} · demo</span> : <span className="text-xs font-semibold uppercase tracking-wider text-muted">Demo privada</span>}
+    {view ? <span className="shrink-0 rounded-md border border-accent/50 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-accent-soft sm:text-xs">{view}</span> : <span className="text-xs font-semibold uppercase tracking-wider text-muted">Entrenamiento</span>}
   </header>;
 }

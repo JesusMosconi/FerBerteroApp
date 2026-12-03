@@ -4,10 +4,12 @@ import { listCatalogExercises } from "@/modules/exercises/service";
 import { listTemplates, weekdayNames } from "@/modules/routines/repository";
 import { listTemplateDays } from "@/modules/routines/service";
 import { createTemplateAction, renameTemplateAction, addTemplateDayAction, renameTemplateDayAction, removeTemplateDayAction, addTemplateBlockAction, renameTemplateBlockAction, removeTemplateBlockAction, addTemplateExerciseAction, updateTemplateExerciseAction, removeTemplateExerciseAction } from "@/app/fer/manage-actions";
+import { requireCoach } from "@/modules/auth/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function TemplatesPage({ searchParams }: { searchParams: Promise<{ template?: string; day?: string; error?: string }> }) {
+  await requireCoach();
   const params = await searchParams;
   const [templates, catalog] = await Promise.all([listTemplates(), listCatalogExercises()]);
   const selected = templates.find(template => template.id === Number(params.template)) ?? templates[0];
