@@ -1,0 +1,32 @@
+# Client training and progress V1
+Branch: codex/v1-training-progress. Delivery: ask-on-risk. Runner: npm test, npm run typecheck, npm run build.
+Objective: Turn the private demo into a five-week training flow with client accounts, truthful completion, and progress review.
+
+## Specs
+- S1. "Como los masosiclos de 5 semanas" — Represent five distinct weeks; changes to future sessions must not rewrite completed results.
+- S2. "Poder cargar y crear plantillas/ejercicios" — Preserve reusable exercises, templates, and client-specific assignments.
+- S3. "Cargar por serie, cargar por ejercicio, o marcar como completado el dia" and "vamos a dejar la serie mas representativa" — Support per-set and representative-set results, plus completion without metrics.
+- S4. "al cargarlo se marca como completado el ejercicio" and "si no se quiere cargar seria ni ejercicio, se lo pueda marcar como completado" — Permit exercise completion with or without values.
+- S5. "Capaz el cliente no tuvo tiempo de realizar zona media" — Finalizing a day must leave unfinished exercises pending and identify partial sessions.
+- S6. "solamente aclarando el dia que se marcó como completada" — Keep performed date distinct from recording timestamp.
+- S7. "Fer tiene que tener la opcion de crear los usuarios de sus clientes, los cuales despues podran entrar y cambiar sus contraseñas. Ademas fer despues puede deshabilitar a usuarios que ya no sean sus clientes." — Add real authentication and client lifecycle without deleting history.
+- S8. "un tiempo predeterminado en cada ejercicio (al crearlo) y que sea modificable en cada plantilla o en cada cliente" and "a Fer si le gustaria la opcion de que utilicen el timer" — Provide optional rest timer using the assigned override.
+- S9. "Nombre, Tipo de trabajo, Descripcion, instrucciones y un video" and "un enlace de youtube y que se vea la portada" — Extend exercise details with YouTube preview.
+- S10. "los clientes puedan ver sus progresos en estadisticas, y el tener un seguimiento de cada uno" — Show adherence separately from performance, by recording granularity.
+- S11. "me gusta el diseño que te pase: Colores, los radios de los boxes y todas esas cuestiones" — Adapt the reference visual language across client and coach views.
+
+## Tasks
+- T1 [S11] inline, implemented and structurally verified, commit pending — Establish shared visual tokens and component styling. Risk: none.
+- T2 [S1-S2] inline, pending — Add five-week planning and immutable completed-session history. Risk: item 1, persisted schema.
+- T3 [S7] inline, pending — Add coach-managed client accounts, password change, disablement, and authorization. Risk: item 2, security.
+- T4 [S8-S9] inline, pending — Extend exercise media and rest prescription through catalog, template, and assignment. Risk: item 1, persisted schema.
+- T5 [S3-S6] inline, pending — Record set/representative results, exercise completion, partial sessions, and performed dates. Risk: item 1, persisted schema.
+- T6 [S10] inline, pending — Add client and coach progress views with explicit data granularity. Risk: none.
+- T7 [S1-S11] inline, pending — Exercise the complete mobile and desktop flow with separate coach/client identities.
+
+## Log
+- L1 (2026-12-03): "Bueno, continuamos desde aca. Vamos a empezar con la implementacion."
+- L2: Previous conversation established three recording levels, representative set for exercise-level input, no automatic exercise completion when finishing a day, optional timer, coach-managed users, and visual adaptation of the supplied reference.
+- L3: Repository is clean at 4b7673e. Existing assignments are independent snapshots, but the schema only models weekdays and day-level completions. The configured database may point to Neon; no migration or seed may run there without separate authorization.
+- L4: Engram project lookup returned ferberteroapp but its store rejected that project as unknown; mirror pending.
+- L5: Reference HTML uses #ff6b00 prominently with #0a0a0a backgrounds and rounded boxes. Updated shared CSS tokens, card radius, fields, and pill buttons. npm test: 4 passed, 1 integration test skipped without an isolated test DB. Typecheck and production build passed. Visual browser review pending.
