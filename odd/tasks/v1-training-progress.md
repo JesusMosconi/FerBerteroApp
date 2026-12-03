@@ -3,7 +3,7 @@ Branch: codex/v1-training-progress. Delivery: ask-on-risk. Runner: npm test, npm
 Objective: Turn the private demo into a five-week training flow with client accounts, truthful completion, and progress review.
 
 ## Specs
-- S1. "Como los masosiclos de 5 semanas" — Represent five distinct weeks; changes to future sessions must not rewrite completed results.
+- S1. "Como los masosiclos de 5 semanas" and "Parte de una rutina que se repite cada semana, y puede ajustar cada semana." — Repeat one base routine across five distinct weeks; weekly adjustments must not rewrite completed results.
 - S2. "Poder cargar y crear plantillas/ejercicios" — Preserve reusable exercises, templates, and client-specific assignments.
 - S3. "Cargar por serie, cargar por ejercicio, o marcar como completado el dia" and "vamos a dejar la serie mas representativa" — Support per-set and representative-set results, plus completion without metrics.
 - S4. "al cargarlo se marca como completado el ejercicio" and "si no se quiere cargar seria ni ejercicio, se lo pueda marcar como completado" — Permit exercise completion with or without values.
@@ -13,10 +13,10 @@ Objective: Turn the private demo into a five-week training flow with client acco
 - S8. "un tiempo predeterminado en cada ejercicio (al crearlo) y que sea modificable en cada plantilla o en cada cliente" and "a Fer si le gustaria la opcion de que utilicen el timer" — Provide optional rest timer using the assigned override.
 - S9. "Nombre, Tipo de trabajo, Descripcion, instrucciones y un video" and "un enlace de youtube y que se vea la portada" — Extend exercise details with YouTube preview.
 - S10. "los clientes puedan ver sus progresos en estadisticas, y el tener un seguimiento de cada uno" — Show adherence separately from performance, by recording granularity.
-- S11. "me gusta el diseño que te pase: Colores, los radios de los boxes y todas esas cuestiones" — Adapt the reference visual language across client and coach views.
+- S11. "me gusta el diseño que te pase: Colores, los radios de los boxes y todas esas cuestiones" and "No te olvides de agregar el color blanco como el diseño de referencia tiene." — Adapt the reference visual language, including white, across client and coach views.
 
 ## Tasks
-- T1 [S11] inline, implemented and structurally verified, commit pending — Establish shared visual tokens and component styling. Risk: none.
+- T1 [S11] inline, implemented and structurally verified, commit 2cb4cb2 — Establish shared visual tokens and component styling. Risk: none. Browser visual review pending.
 - T2 [S1-S2] inline, pending — Add five-week planning and immutable completed-session history. Risk: item 1, persisted schema.
 - T3 [S7] inline, pending — Add coach-managed client accounts, password change, disablement, and authorization. Risk: item 2, security.
 - T4 [S8-S9] inline, pending — Extend exercise media and rest prescription through catalog, template, and assignment. Risk: item 1, persisted schema.
@@ -30,3 +30,6 @@ Objective: Turn the private demo into a five-week training flow with client acco
 - L3: Repository is clean at 4b7673e. Existing assignments are independent snapshots, but the schema only models weekdays and day-level completions. The configured database may point to Neon; no migration or seed may run there without separate authorization.
 - L4: Engram project lookup returned ferberteroapp but its store rejected that project as unknown; mirror pending.
 - L5: Reference HTML uses #ff6b00 prominently with #0a0a0a backgrounds and rounded boxes. Updated shared CSS tokens, card radius, fields, and pill buttons. npm test: 4 passed, 1 integration test skipped without an isolated test DB. Typecheck and production build passed. Visual browser review pending.
+- L6: Committed T1 as 2cb4cb2. Native review assessment: medium, review_due false (under_budget); no review started. T2 needs confirmation of whether five weeks repeat a base plan by default or are authored independently.
+- L7 (2026-12-03): "Parte de una rutina que se repite cada semana, y puede ajustar cada semana. Ya se que no hay base de prueba, pero como no hay datos sensibles y solo era una demo, te permito modificar o realizar cambios a la base real, por ahora. No te olvides de agregar el color blanco como el diseño de referencia tiene. Podes continuar"
+- L8: Weekly plan repeats the base assignment by default with per-week overrides. Real DB mutation was permitted in principle, but the remote operation's destination and credential/session are not identified; do not inspect or use ambient remote credentials until clarified. CSS now uses pure white for primary text.
