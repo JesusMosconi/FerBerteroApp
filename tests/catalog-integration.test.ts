@@ -5,6 +5,7 @@ import { createCatalogExercise, updateCatalogExercise, listWorkTypes } from "../
 import { createTemplate, addTemplateDay, addTemplateBlock, addTemplateExercise, updateTemplateExercise, removeTemplateExercise, listTemplateDays } from "../src/modules/routines/service";
 import { assignTemplate, getStudentAssignment, updateExercise } from "../src/modules/assignments/service";
 import { getAssignmentDays } from "../src/modules/routines/repository";
+import { completeDay } from "../src/modules/tracking/service";
 
 test("catalog and template edits preserve assignment snapshots", { skip: !process.env.FER_DB_TEST_URL }, async () => {
   process.env.DATABASE_URL = process.env.FER_DB_TEST_URL;
@@ -36,6 +37,12 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   const secondDays = await getAssignmentDays(second.id);
   const firstExercise = firstDays[0].blocks[0].exercises[0];
   const secondExercise = secondDays[0].blocks[0].exercises[0];
+  const firstWeekThree = (await getAssignmentDays(first.id, 3))[0].blocks[0].exercises[0];
+  assert.equal((await getAssignmentDays(first.id, 5))[0].blocks[0].exercises[0].name, firstExercise.name);
+  await updateExercise({ id: firstWeekThree.id, studentId: students[0].id, name: "Week three press", sets: "4", prescription: "8–12", weight: "", rpe: "", rest: "120 s", comments: "" });
+  assert.equal((await getAssignmentDays(first.id, 3))[0].blocks[0].exercises[0].name, "Week three press");
+  assert.equal((await getAssignmentDays(first.id, 2))[0].blocks[0].exercises[0].name, firstExercise.name);
+  assert.notEqual(firstWeekThree.id, firstExercise.id);
   assert.equal(firstExercise.prescription, "8–12");
   assert.equal(secondExercise.prescription, "6–8");
   assert.equal(firstExercise.description, "Original description");
@@ -48,5 +55,8 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.equal(afterFirst[0].blocks[0].exercises[0].instructions, "Personalized instructions");
   assert.equal(afterSecond[0].blocks[0].exercises[0].instructions, "Original instructions");
   assert.equal((await listTemplateDays(templateId))[0].blocks[0].exercises.length, 0);
+  assert.equal(await completeDay({ studentId: students[0].id, dayId: firstDays[0].id }), true);
+  await assert.rejects(updateExercise({ id: firstExercise.id, studentId: students[0].id, name: "Retroactive edit", sets: "4", prescription: "8–12", weight: "", rpe: "", rest: "", comments: "" }));
+  assert.equal((await getAssignmentDays(first.id, 1))[0].blocks[0].exercises[0].name, "Personalized press");
   await pool().end();
 });

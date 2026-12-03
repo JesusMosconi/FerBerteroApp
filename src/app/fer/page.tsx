@@ -3,18 +3,19 @@ import { assignAction, updateExerciseAction } from "@/app/actions";
 import { BrandHeader } from "@/components/brand-header";
 import { listStudents } from "@/modules/students/repository";
 import { getStudentAssignment } from "@/modules/assignments/service";
-import { getAssignmentDays, listAssignableTemplates, weekdayNames } from "@/modules/routines/repository";
+import { getAssignmentDays, listAssignableTemplates, weekInput, weekdayNames } from "@/modules/routines/repository";
 import { getStudentCompletions } from "@/modules/tracking/service";
 
 export const dynamic = "force-dynamic";
 
-export default async function FerPage({ searchParams }: { searchParams: Promise<{ student?: string; day?: string }> }) {
+export default async function FerPage({ searchParams }: { searchParams: Promise<{ student?: string; day?: string; week?: string }> }) {
   const params = await searchParams;
+  const week = weekInput.safeParse(params.week).success ? weekInput.parse(params.week) : 1;
   const students = await listStudents();
   const templates = await listAssignableTemplates();
   const chosen = students.find(student => student.id === Number(params.student)) ?? students[0];
   const assignment = chosen ? await getStudentAssignment(chosen.id) : null;
-  const days = assignment ? await getAssignmentDays(assignment.id) : [];
+  const days = assignment ? await getAssignmentDays(assignment.id, week) : [];
   const day = days.find(item => item.weekday === Number(params.day)) ?? days[0];
   const completions = chosen ? await getStudentCompletions(chosen.id) : [];
 
@@ -51,8 +52,11 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
 
             {assignment && day && <section className="card min-w-0 p-4 sm:p-5">
               <h2 className="text-lg font-black uppercase">Personalizar rutina</h2>
+              <nav className="day-strip mt-3 flex max-w-full gap-2 overflow-x-auto pb-2" aria-label="Semanas del mesociclo">
+                {[1, 2, 3, 4, 5].map(number => <Link key={number} href={`/fer?student=${chosen.id}&week=${number}&day=${day.weekday}`} className={`btn shrink-0 text-sm ${number === week ? "btn-primary" : "btn-secondary"}`}>Semana {number}</Link>)}
+              </nav>
               <nav className="day-strip mt-3 flex max-w-full gap-2 overflow-x-auto pb-2" aria-label="Días de la rutina">
-                {days.map(item => <Link key={item.id} href={`/fer?student=${chosen.id}&day=${item.weekday}`} className={`btn shrink-0 text-sm ${item.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[item.weekday]}</Link>)}
+                {days.map(item => <Link key={item.id} href={`/fer?student=${chosen.id}&week=${week}&day=${item.weekday}`} className={`btn shrink-0 text-sm ${item.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[item.weekday]}</Link>)}
               </nav>
               <h3 className="mt-3 border-l-2 border-accent pl-3 text-base font-bold">{day.title}</h3>
               <div className="mt-4 space-y-5">
@@ -61,7 +65,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
                   <div className="space-y-2">{block.exercises.map(exercise => <details key={exercise.id} className="min-w-0 rounded-lg border border-line bg-panel-raised p-3 sm:p-4">
                     <summary className="cursor-pointer text-sm font-semibold leading-snug">{exercise.name}<span className="mt-1 block text-xs font-normal text-muted">{exercise.sets ? `${exercise.sets} series` : ""} {exercise.prescription}</span></summary>
                     <form action={updateExerciseAction} className="mt-4 grid min-w-0 gap-3 border-t border-line pt-4 md:grid-cols-2">
-                      <input type="hidden" name="id" value={exercise.id} /><input type="hidden" name="studentId" value={chosen.id} /><input type="hidden" name="day" value={day.weekday} />
+                      <input type="hidden" name="id" value={exercise.id} /><input type="hidden" name="studentId" value={chosen.id} /><input type="hidden" name="day" value={day.weekday} /><input type="hidden" name="week" value={week} />
                       <label className="min-w-0 text-sm md:col-span-2">Ejercicio<input className="field mt-1" name="name" defaultValue={exercise.name} required maxLength={120} /></label>
                       <label className="min-w-0 text-sm">Series<input className="field mt-1" name="sets" type="number" min="1" max="100" defaultValue={exercise.sets ?? ""} /></label>
                       <label className="min-w-0 text-sm">Repeticiones o tiempo<input className="field mt-1" name="prescription" defaultValue={exercise.prescription ?? ""} /></label>
@@ -80,7 +84,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
 
             <section className="card p-4 sm:p-5">
               <h2 className="text-lg font-black uppercase">Seguimiento</h2>
-              {completions.length ? <ul className="mt-3 space-y-2">{completions.map((completion, index) => <li key={index} className="rounded-lg border border-line bg-panel-raised p-3 text-sm"><strong className="text-accent-soft">{weekdayNames[completion.weekday]} planificado</strong><span className="mt-1 block text-muted">{completion.title} · realizado el {completion.performed_on}</span></li>)}</ul> : <p className="mt-3 text-sm text-muted">Todavía no hay entrenamientos completados.</p>}
+              {completions.length ? <ul className="mt-3 space-y-2">{completions.map((completion, index) => <li key={index} className="rounded-lg border border-line bg-panel-raised p-3 text-sm"><strong className="text-accent-soft">Semana {completion.week_number} · {weekdayNames[completion.weekday]} planificado</strong><span className="mt-1 block text-muted">{completion.title} · realizado el {completion.performed_on}</span></li>)}</ul> : <p className="mt-3 text-sm text-muted">Todavía no hay entrenamientos completados.</p>}
             </section>
           </>}
         </div>

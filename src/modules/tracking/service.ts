@@ -8,5 +8,5 @@ export async function completeDay(input:unknown) {
 }
 
 export async function getStudentCompletions(studentId:number) {
-  return (await pool().query<{weekday:number; title:string; performed_on:string}>("SELECT d.weekday,d.title,to_char(c.performed_on,'YYYY-MM-DD') AS performed_on FROM completions c JOIN assignment_days d ON d.id=c.assignment_day_id JOIN assignments a ON a.id=d.assignment_id WHERE a.student_id=$1 ORDER BY c.performed_on DESC,c.id DESC",[studentId])).rows;
+  return (await pool().query<{week_number:number; weekday:number; title:string; performed_on:string}>("SELECT d.week_number,d.weekday,d.title,to_char(c.performed_on,'YYYY-MM-DD') AS performed_on FROM completions c JOIN assignment_days d ON d.id=c.assignment_day_id JOIN assignments a ON a.id=d.assignment_id WHERE a.student_id=$1 ORDER BY c.performed_on DESC,c.id DESC",[studentId])).rows;
 }

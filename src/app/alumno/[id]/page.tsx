@@ -4,18 +4,19 @@ import { completeDayAction } from "@/app/actions";
 import { BrandHeader } from "@/components/brand-header";
 import { getStudent } from "@/modules/students/repository";
 import { getStudentAssignment } from "@/modules/assignments/service";
-import { getAssignmentDays, weekdayNames } from "@/modules/routines/repository";
+import { getAssignmentDays, weekInput, weekdayNames } from "@/modules/routines/repository";
 import { getStudentCompletions } from "@/modules/tracking/service";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string }> }) {
+export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string; week?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
+  const week = weekInput.safeParse(query.week).success ? weekInput.parse(query.week) : 1;
   const student = await getStudent(Number(id));
   if (!student) notFound();
   const assignment = await getStudentAssignment(student.id);
-  const days = assignment ? await getAssignmentDays(assignment.id) : [];
+  const days = assignment ? await getAssignmentDays(assignment.id, week) : [];
   const today = new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Buenos_Aires", weekday: "long" }).format(new Date());
   const todayIndex = ["", "monday", "tuesday", "wednesday", "thursday", "friday"].indexOf(today.toLowerCase());
   const selected = days.find(day => day.weekday === Number(query.day)) ?? days.find(day => day.weekday === todayIndex) ?? days[0];
@@ -29,11 +30,14 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
       <p className="mt-3 text-sm text-muted">{assignment?.template_name ?? "Tu rutina aparecerá cuando Fer la asigne."}</p>
 
       {selected ? <>
+        <nav aria-label="Semanas del mesociclo" className="day-strip mt-6 flex max-w-full gap-2 overflow-x-auto pb-2">
+          {[1, 2, 3, 4, 5].map(number => <Link key={number} href={`/alumno/${student.id}?week=${number}&day=${selected.weekday}`} className={`btn shrink-0 text-sm ${number === week ? "btn-primary" : "btn-secondary"}`}>Semana {number}</Link>)}
+        </nav>
         <nav aria-label="Días de entrenamiento" className="day-strip mt-6 flex max-w-full gap-2 overflow-x-auto pb-2">
-          {days.map(day => <Link key={day.id} href={`/alumno/${student.id}?day=${day.weekday}`} className={`btn shrink-0 text-sm ${selected.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[day.weekday]}</Link>)}
+          {days.map(day => <Link key={day.id} href={`/alumno/${student.id}?week=${week}&day=${day.weekday}`} className={`btn shrink-0 text-sm ${selected.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[day.weekday]}</Link>)}
         </nav>
         <section className="mt-3 border-l-4 border-accent bg-panel px-4 py-4 sm:px-5">
-          <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">{weekdayNames[selected.weekday]} · día planificado</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Semana {week} · {weekdayNames[selected.weekday]} · día planificado</p>
           <h2 className="mt-2 text-xl font-bold">{selected.title}</h2>
           <p className="mt-2 text-xs leading-relaxed text-muted">Si entrenás otro día, la fecha real queda registrada por separado.</p>
         </section>
@@ -53,9 +57,9 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         </div>
 
         <form action={completeDayAction} className="mx-auto mt-6 w-full max-w-xl">
-          <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="day" value={selected.weekday} />
+          <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="week" value={week} />
           <button type="submit" className="btn btn-primary w-full">Marcar entrenamiento como completado</button>
-          <p className="mt-2 text-center text-xs text-muted">{completions.some(completion => completion.weekday === selected.weekday) ? "Ya existe un registro para este día planificado." : "La fecha real se registra al completar."}</p>
+          <p className="mt-2 text-center text-xs text-muted">{completions.some(completion => completion.week_number === week && completion.weekday === selected.weekday) ? "Ya existe un registro para este día planificado." : "La fecha real se registra al completar."}</p>
         </form>
       </> : <p className="card mt-6 p-4 text-sm">Todavía no tenés una rutina asignada.</p>}
     </div>

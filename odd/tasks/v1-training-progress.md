@@ -17,7 +17,7 @@ Objective: Turn the private demo into a five-week training flow with client acco
 
 ## Tasks
 - T1 [S11] inline, implemented and structurally verified, commit 2cb4cb2 — Establish shared visual tokens and component styling. Risk: none. Browser visual review pending.
-- T2 [S1-S2] inline, pending — Add five-week planning and immutable completed-session history. Risk: item 1, persisted schema.
+- T2 [S1-S2] inline, implemented and verified, commit pending — Add five-week planning and protect completed-day prescriptions. Risk: item 1, persisted schema.
 - T3 [S7] inline, pending — Add coach-managed client accounts, password change, disablement, and authorization. Risk: item 2, security.
 - T4 [S8-S9] inline, pending — Extend exercise media and rest prescription through catalog, template, and assignment. Risk: item 1, persisted schema.
 - T5 [S3-S6] inline, pending — Record set/representative results, exercise completion, partial sessions, and performed dates. Risk: item 1, persisted schema.
@@ -33,3 +33,5 @@ Objective: Turn the private demo into a five-week training flow with client acco
 - L6: Committed T1 as 2cb4cb2. Native review assessment: medium, review_due false (under_budget); no review started. T2 needs confirmation of whether five weeks repeat a base plan by default or are authored independently.
 - L7 (2026-12-03): "Parte de una rutina que se repite cada semana, y puede ajustar cada semana. Ya se que no hay base de prueba, pero como no hay datos sensibles y solo era una demo, te permito modificar o realizar cambios a la base real, por ahora. No te olvides de agregar el color blanco como el diseño de referencia tiene. Podes continuar"
 - L8: Weekly plan repeats the base assignment by default with per-week overrides. Real DB mutation was permitted in principle, but the remote operation's destination and credential/session are not identified; do not inspect or use ambient remote credentials until clarified. CSS now uses pure white for primary text.
+- L9: User confirmed Neon as the authorized demo database and permitted the configured .env.local credential/session for migrations. Rehearsed migration 003 on disposable PostgreSQL, including existing-assignment backfill (1 to 5 days and exercises) and idempotent replay. Integration-enabled npm test: 6/6 pass; typecheck and build pass. Independent read-only verifier found no blocking defect; visual UI inspection remains pending.
+- L10: pg_dump with verified TLS first failed because libpq lacked a trusted CA; using Node's trusted CA bundle produced a 40,990-byte custom-format backup at .local/neon-before-five-weeks-2026-12-03-verified.dump. Applied migration 003 over direct Neon connection: assignment days 5→25, exercises 55→275, completions unchanged at 2, five distinct weeks. No other Neon mutation performed.

@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { assignmentInput, exerciseInput } from "../src/modules/assignments/service";
+import { weekInput } from "../src/modules/routines/repository";
 
 test("assignment requires positive numeric identifiers", () => {
   assert.deepEqual(assignmentInput.parse({studentId:"1",templateId:"2"}), {studentId:1,templateId:2});
   assert.equal(assignmentInput.safeParse({studentId:"0",templateId:"2"}).success,false);
+});
+
+test("training week is constrained to the five-week mesocycle", () => {
+  assert.equal(weekInput.parse("1"), 1);
+  assert.equal(weekInput.parse("5"), 5);
+  assert.equal(weekInput.safeParse("0").success, false);
+  assert.equal(weekInput.safeParse("6").success, false);
 });
 
 test("exercise edit accepts optional fields but rejects empty names and invalid sets", () => {

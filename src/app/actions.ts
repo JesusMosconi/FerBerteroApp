@@ -16,7 +16,7 @@ export async function updateExerciseAction(form:FormData) {
   const studentId = String(form.get("studentId") ?? "");
   await updateExercise(Object.fromEntries(form));
   revalidatePath("/fer");
-  redirect(`/fer?student=${studentId}&day=${form.get("day")}`);
+  redirect(`/fer?student=${studentId}&week=${form.get("week") ?? 1}&day=${form.get("day")}`);
 }
 
 export async function completeDayAction(form:FormData) {
@@ -24,5 +24,5 @@ export async function completeDayAction(form:FormData) {
   await completeDay({studentId,dayId:form.get("dayId")});
   revalidatePath(`/alumno/${studentId}`);
   revalidatePath("/fer");
-  redirect(`/alumno/${studentId}?day=${form.get("day")}`);
+  redirect(`/alumno/${studentId}?week=${form.get("week") ?? 1}&day=${form.get("day")}`);
 }
