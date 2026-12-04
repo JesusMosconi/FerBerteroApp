@@ -19,7 +19,7 @@ export async function assignTemplate(input:unknown) {
       const blocks = await client.query<{id:number;position:number;name:string}>("SELECT id,position,name FROM template_blocks WHERE day_id=$1 ORDER BY position",[day.id]);
       for (const block of blocks.rows) {
         const copyBlock = await client.query<{id:number}>("INSERT INTO assignment_blocks(day_id,position,name) VALUES($1,$2,$3) RETURNING id",[copyDay.rows[0].id,block.position,block.name]);
-        await client.query("INSERT INTO assignment_exercises(block_id,position,name,sets,prescription,weight,rpe,rest,comments,work_type_name,description,instructions) SELECT $1,position,name,sets,prescription,weight,rpe,rest,comments,work_type_name,description,instructions FROM template_exercises WHERE block_id=$2",[copyBlock.rows[0].id,block.id]);
+        await client.query("INSERT INTO assignment_exercises(block_id,position,name,sets,prescription,weight,rpe,rest,comments,work_type_name,description,instructions,video_url) SELECT $1,position,name,sets,prescription,weight,rpe,rest,comments,work_type_name,description,instructions,video_url FROM template_exercises WHERE block_id=$2",[copyBlock.rows[0].id,block.id]);
       }
     }
     await client.query("COMMIT");

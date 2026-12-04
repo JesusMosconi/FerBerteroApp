@@ -3,6 +3,7 @@ import { BrandHeader } from "@/components/brand-header";
 import { listCatalogExercises, listWorkTypes } from "@/modules/exercises/service";
 import { createCatalogAction, updateCatalogAction, archiveCatalogAction } from "@/app/fer/manage-actions";
 import { requireCoach } from "@/modules/auth/session";
+import { youtubeThumbnailUrl } from "@/modules/exercises/media";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           <label className="text-sm">Tipo de trabajo<select name="workTypeId" className="field mt-1" required>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
           <label className="text-sm">Descripción<textarea name="description" className="field mt-1" maxLength={1000} rows={2} /></label>
           <label className="text-sm">Instrucciones<textarea name="instructions" className="field mt-1" maxLength={2000} rows={3} /></label>
+          <label className="text-sm">Video de YouTube<input name="videoUrl" className="field mt-1" type="url" placeholder="https://youtu.be/..." maxLength={300} /></label>
+          <label className="text-sm">Descanso predeterminado (segundos)<input name="defaultRestSeconds" className="field mt-1" type="number" min="0" max="3600" /></label>
           <button type="submit" className="btn btn-primary w-full">Crear ejercicio</button>
         </form>
       </section>
@@ -36,10 +39,13 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
             <summary className="cursor-pointer text-sm font-bold">{exercise.name}<span className="mt-1 block text-xs font-normal text-accent-soft">{exercise.work_type_name}</span></summary>
             <form action={updateCatalogAction} className="mt-4 grid gap-3 border-t border-line pt-4">
               <input type="hidden" name="exerciseId" value={exercise.id} />
+              {exercise.video_url && <a href={exercise.video_url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl"><img src={youtubeThumbnailUrl(exercise.video_url) ?? ""} alt={`Video de ${exercise.name}`} className="aspect-video w-full object-cover" /></a>}
               <label className="text-sm">Nombre<input name="name" className="field mt-1" defaultValue={exercise.name} required maxLength={120} /></label>
               <label className="text-sm">Tipo de trabajo<select name="workTypeId" className="field mt-1" defaultValue={exercise.work_type_id}>{types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
               <label className="text-sm">Descripción<textarea name="description" className="field mt-1" defaultValue={exercise.description} maxLength={1000} rows={2} /></label>
               <label className="text-sm">Instrucciones<textarea name="instructions" className="field mt-1" defaultValue={exercise.instructions} maxLength={2000} rows={3} /></label>
+              <label className="text-sm">Video de YouTube<input name="videoUrl" className="field mt-1" type="url" defaultValue={exercise.video_url ?? ""} maxLength={300} /></label>
+              <label className="text-sm">Descanso predeterminado (segundos)<input name="defaultRestSeconds" className="field mt-1" type="number" min="0" max="3600" defaultValue={exercise.default_rest_seconds ?? ""} /></label>
               <button type="submit" className="btn btn-primary w-full">Guardar cambios</button>
             </form>
             <details className="mt-4 border-t border-line pt-3"><summary className="cursor-pointer text-xs text-muted">Archivar ejercicio</summary><p className="mt-2 text-xs text-muted">Dejará de aparecer para plantillas nuevas. Las copias existentes se conservan.</p><form action={archiveCatalogAction} className="mt-2"><input type="hidden" name="exerciseId" value={exercise.id} /><button type="submit" className="btn btn-secondary text-sm">Confirmar archivo</button></form></details>

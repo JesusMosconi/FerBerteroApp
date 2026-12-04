@@ -22,7 +22,7 @@ export const templateExerciseEditInput = templateExerciseInput.omit({ blockId: t
 
 export type TemplateExercise = {
   id: number; name: string; work_type_name: string | null; description: string | null;
-  instructions: string | null; sets: number | null; prescription: string | null;
+  instructions: string | null; video_url: string | null; sets: number | null; prescription: string | null;
   weight: string | null; rpe: string | null;
   rest: string | null; comments: string | null;
 };
@@ -103,8 +103,8 @@ export async function addTemplateExercise(input: unknown): Promise<number> {
     const block = await client.query("SELECT id FROM template_blocks WHERE id=$1 FOR UPDATE", [data.blockId]);
     if (!block.rowCount) throw new Error("Block not found");
     const result = await client.query<{ id: number }>(
-      `INSERT INTO template_exercises(block_id,position,catalog_exercise_id,work_type_name,name,description,instructions,sets,prescription,weight,rpe,rest,comments)
-       SELECT $1,(SELECT COALESCE(MAX(position),0)+1 FROM template_exercises WHERE block_id=$1),e.id,w.name,e.name,e.description,e.instructions,$3,$4,$5,$6,$7,$8
+      `INSERT INTO template_exercises(block_id,position,catalog_exercise_id,work_type_name,name,description,instructions,video_url,sets,prescription,weight,rpe,rest,comments)
+       SELECT $1,(SELECT COALESCE(MAX(position),0)+1 FROM template_exercises WHERE block_id=$1),e.id,w.name,e.name,e.description,e.instructions,e.video_url,$3,$4,$5,$6,COALESCE(NULLIF($7,''),CASE WHEN e.default_rest_seconds IS NOT NULL THEN e.default_rest_seconds::text || ' s' END),$8
        FROM catalog_exercises e JOIN work_types w ON w.id=e.work_type_id WHERE e.id=$2 AND e.archived_at IS NULL RETURNING id`,
       [data.blockId, data.catalogExerciseId, data.sets === "" ? null : data.sets, data.prescription || null, data.weight || null, data.rpe || null, data.rest || null, data.comments || null],
     );
@@ -136,7 +136,7 @@ export async function listTemplateDays(templateId: number): Promise<TemplateDay[
     const blocks = (await pool().query<{ id: number; name: string }>("SELECT id,name FROM template_blocks WHERE day_id=$1 ORDER BY position", [day.id])).rows;
     return { ...day, blocks: await Promise.all(blocks.map(async block => ({
       ...block,
-      exercises: (await pool().query<TemplateExercise>("SELECT id,name,work_type_name,description,instructions,sets,prescription,weight,rpe,rest,comments FROM template_exercises WHERE block_id=$1 ORDER BY position", [block.id])).rows,
+      exercises: (await pool().query<TemplateExercise>("SELECT id,name,work_type_name,description,instructions,video_url,sets,prescription,weight,rpe,rest,comments FROM template_exercises WHERE block_id=$1 ORDER BY position", [block.id])).rows,
     }))) };
   }));
 }

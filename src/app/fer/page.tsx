@@ -74,7 +74,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
                       <label className="min-w-0 text-sm">Repeticiones o tiempo<input className="field mt-1" name="prescription" defaultValue={exercise.prescription ?? ""} /></label>
                       <label className="min-w-0 text-sm">Peso<input className="field mt-1" name="weight" defaultValue={exercise.weight ?? ""} /></label>
                       <label className="min-w-0 text-sm">RPE<input className="field mt-1" name="rpe" defaultValue={exercise.rpe ?? ""} /></label>
-                      <label className="min-w-0 text-sm">Pausa<input className="field mt-1" name="rest" defaultValue={exercise.rest ?? ""} /></label>
+                      <label className="min-w-0 text-sm">Descanso (ej. 90 s)<input className="field mt-1" name="rest" defaultValue={exercise.rest ?? ""} /></label>
                       <label className="min-w-0 text-sm md:col-span-2">Descripción<textarea className="field mt-1" name="description" defaultValue={exercise.description ?? ""} /></label>
                       <label className="min-w-0 text-sm md:col-span-2">Instrucciones<textarea className="field mt-1" name="instructions" defaultValue={exercise.instructions ?? ""} /></label>
                       <label className="min-w-0 text-sm md:col-span-2">Comentarios<textarea className="field mt-1" name="comments" defaultValue={exercise.comments ?? ""} /></label>

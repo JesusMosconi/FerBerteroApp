@@ -8,6 +8,8 @@ import { getAssignmentDays, weekInput, weekdayNames } from "@/modules/routines/r
 import { getStudentCompletions } from "@/modules/tracking/service";
 import { requireClient } from "@/modules/auth/session";
 import { logoutAction } from "@/app/auth-actions";
+import { RestTimer } from "@/components/rest-timer";
+import { parseRestSeconds, youtubeThumbnailUrl } from "@/modules/exercises/media";
 
 export const dynamic = "force-dynamic";
 
@@ -49,13 +51,22 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         <div className="mt-5 space-y-4">
           {selected.blocks.map(block => <section key={block.id} className="card mx-auto w-full max-w-xl p-4 sm:p-5">
             <h3 className="text-xs font-bold uppercase tracking-widest text-accent-soft">{block.name}</h3>
-            <ol className="mt-3 divide-y divide-line">{block.exercises.map((exercise, index) => <li key={exercise.id} className="flex min-w-0 gap-3 py-3 first:pt-0 last:pb-0">
-              <span className="grid size-7 shrink-0 place-items-center rounded-md bg-panel-raised text-xs font-bold text-accent">{index + 1}</span>
-              <div className="min-w-0"><strong className="block text-sm leading-snug">{exercise.name}</strong>{exercise.work_type_name && <span className="mt-1 inline-block text-[11px] font-semibold uppercase tracking-wide text-accent-soft">{exercise.work_type_name}</span>}<p className="mt-1 text-xs text-muted">{exercise.sets ? `${exercise.sets} series` : ""}{exercise.sets && exercise.prescription ? " · " : ""}{exercise.prescription}</p>
-                {exercise.description && <p className="mt-2 text-xs leading-relaxed text-muted">{exercise.description}</p>}
-                {exercise.instructions && <p className="mt-1 text-xs leading-relaxed text-ink">{exercise.instructions}</p>}
-                {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-1 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso: ${exercise.weight}`, exercise.rpe && `RPE: ${exercise.rpe}`, exercise.rest && `Pausa: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
-              </div>
+            <ol className="mt-3 divide-y divide-line">{block.exercises.map((exercise, index) => <li key={exercise.id} className="min-w-0 py-3 first:pt-0 last:pb-0">
+              <details className="group min-w-0">
+                <summary className="flex cursor-pointer list-none items-start gap-3">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel-raised text-xs font-bold text-accent">{index + 1}</span>
+                  <span className="min-w-0 flex-1"><strong className="block text-sm leading-snug">{exercise.name}</strong><span className="mt-1 block text-xs text-muted">{exercise.sets ? `${exercise.sets} series` : ""}{exercise.sets && exercise.prescription ? " · " : ""}{exercise.prescription}</span></span>
+                  <span aria-hidden="true" className="text-accent group-open:rotate-90">→</span>
+                </summary>
+                <div className="mt-4 border-t border-line pt-4">
+                  {exercise.video_url && <a href={exercise.video_url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl"><img src={youtubeThumbnailUrl(exercise.video_url) ?? ""} alt={`Video de ${exercise.name}`} className="aspect-video w-full object-cover" /><span className="block bg-panel-raised p-2 text-center text-xs font-semibold text-accent-soft">Ver video en YouTube ↗</span></a>}
+                  {exercise.work_type_name && <p className="mt-3 text-xs font-bold uppercase text-accent-soft">{exercise.work_type_name}</p>}
+                  {exercise.description && <p className="mt-2 text-sm leading-relaxed text-muted">{exercise.description}</p>}
+                  {exercise.instructions && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">{exercise.instructions}</p>}
+                  {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-3 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso indicado: ${exercise.weight}`, exercise.rpe && `RPE indicado: ${exercise.rpe}`, exercise.rest && `Descanso: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
+                  {parseRestSeconds(exercise.rest) && <RestTimer seconds={parseRestSeconds(exercise.rest)!} />}
+                </div>
+              </details>
             </li>)}</ol>
           </section>)}
         </div>

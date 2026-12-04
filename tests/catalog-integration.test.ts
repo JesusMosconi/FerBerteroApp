@@ -16,18 +16,20 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   const type = (await listWorkTypes()).find(item => item.slug === "strength");
   assert.ok(type);
 
-  const catalogId = await createCatalogExercise({ name: `Integration press ${Date.now()}`, workTypeId: type.id, description: "Original description", instructions: "Original instructions" });
+  const catalogId = await createCatalogExercise({ name: `Integration press ${Date.now()}`, workTypeId: type.id, description: "Original description", instructions: "Original instructions", videoUrl: "https://youtu.be/abcdefghijk", defaultRestSeconds: "90" });
   const templateId = await createTemplate({ name: `Integration template ${Date.now()}` });
   await assert.rejects(assignTemplate({ studentId: students[0].id, templateId }));
   assert.equal(await getStudentAssignment(students[0].id), null);
   const dayId = await addTemplateDay({ templateId, weekday: 1, title: "Monday" });
   const blockId = await addTemplateBlock({ dayId, name: "Main work" });
-  const exerciseId = await addTemplateExercise({ blockId, catalogExerciseId: catalogId, sets: "4", prescription: "8–12", weight: "", rpe: "", rest: "90 s", comments: "" });
+  const exerciseId = await addTemplateExercise({ blockId, catalogExerciseId: catalogId, sets: "4", prescription: "8–12", weight: "", rpe: "", rest: "", comments: "" });
   await assignTemplate({ studentId: students[0].id, templateId });
 
-  await updateCatalogExercise(catalogId, { name: `Integration press ${Date.now()}`, workTypeId: type.id, description: "Changed description", instructions: "Changed instructions" });
+  await updateCatalogExercise(catalogId, { name: `Integration press ${Date.now()}`, workTypeId: type.id, description: "Changed description", instructions: "Changed instructions", videoUrl: "https://youtu.be/lmnopqrstuv", defaultRestSeconds: "120" });
   const templateDays = await listTemplateDays(templateId);
   assert.equal(templateDays[0].blocks[0].exercises[0].instructions, "Original instructions");
+  assert.equal(templateDays[0].blocks[0].exercises[0].video_url, "https://www.youtube.com/watch?v=abcdefghijk");
+  assert.equal(templateDays[0].blocks[0].exercises[0].rest, "90 s");
   await updateTemplateExercise({ exerciseId, sets: "3", prescription: "6–8", weight: "", rpe: "", rest: "120 s", comments: "" });
   await assignTemplate({ studentId: students[1].id, templateId });
 
@@ -47,6 +49,8 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.equal(firstExercise.prescription, "8–12");
   assert.equal(secondExercise.prescription, "6–8");
   assert.equal(firstExercise.description, "Original description");
+  assert.equal(firstExercise.video_url, "https://www.youtube.com/watch?v=abcdefghijk");
+  assert.equal(firstExercise.rest, "90 s");
   assert.equal(secondExercise.instructions, "Original instructions");
 
   await updateExercise({ id: firstExercise.id, studentId: students[0].id, name: "Personalized press", sets: "4", prescription: "8–12", weight: "", rpe: "", rest: "90 s", comments: "", description: "Original description", instructions: "Personalized instructions" });

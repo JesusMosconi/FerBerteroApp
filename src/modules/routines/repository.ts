@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const weekInput = z.coerce.number().int().min(1).max(5);
 
-export type Exercise = { id:number; name:string; sets:number|null; prescription:string|null; weight:string|null; rpe:string|null; rest:string|null; comments:string|null; work_type_name:string|null; description:string|null; instructions:string|null };
+export type Exercise = { id:number; name:string; sets:number|null; prescription:string|null; weight:string|null; rpe:string|null; rest:string|null; comments:string|null; work_type_name:string|null; description:string|null; instructions:string|null; video_url:string|null };
 export type Block = { id:number; name:string; exercises:Exercise[] };
 export type Day = { id:number; week_number:number; weekday:number; title:string; blocks:Block[] };
 export const weekdayNames = ["", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
@@ -17,7 +17,7 @@ export async function getAssignmentDays(assignmentId:number, week:unknown = 1): 
   const result: Day[] = [];
   for (const day of days) {
     const blocks = (await pool().query<{id:number;name:string}>("SELECT id,name FROM assignment_blocks WHERE day_id=$1 ORDER BY position",[day.id])).rows;
-    result.push({ ...day, blocks: await Promise.all(blocks.map(async block => ({ ...block, exercises: (await pool().query<Exercise>("SELECT id,name,sets,prescription,weight,rpe,rest,comments,work_type_name,description,instructions FROM assignment_exercises WHERE block_id=$1 ORDER BY position",[block.id])).rows }))) });
+    result.push({ ...day, blocks: await Promise.all(blocks.map(async block => ({ ...block, exercises: (await pool().query<Exercise>("SELECT id,name,sets,prescription,weight,rpe,rest,comments,work_type_name,description,instructions,video_url FROM assignment_exercises WHERE block_id=$1 ORDER BY position",[block.id])).rows }))) });
   }
   return result;
 }

@@ -42,7 +42,7 @@ El seed es idempotente y no modifica copias ya asignadas. `npm run db:migrate` a
 
 ## Biblioteca y plantillas
 
-En **Vista Fer**, abrí **Ejercicios** para crear fichas con nombre, tipo de trabajo, descripción e instrucciones. Después abrí **Plantillas** para crear una rutina, agregar días, bloques y ejercicios de la biblioteca, y ajustar series o indicaciones. Una ficha modificada no cambia los ejercicios ya copiados en plantillas; una plantilla modificada solo afecta a las asignaciones nuevas. Las asignaciones existentes se pueden personalizar por alumno desde el panel de Fer.
+En **Vista Fer**, abrí **Ejercicios** para crear fichas con nombre, tipo de trabajo, descripción, instrucciones, enlace de YouTube y descanso predeterminado en segundos. Después abrí **Plantillas** para crear una rutina, agregar días, bloques y ejercicios de la biblioteca, y ajustar series, descanso o indicaciones. Una ficha modificada no cambia los ejercicios ya copiados en plantillas; una plantilla modificada solo afecta a las asignaciones nuevas. Las asignaciones existentes se pueden personalizar por alumno desde el panel de Fer. El alumno puede abrir el detalle del ejercicio para ver la portada del video e iniciar, pausar o reiniciar un temporizador de descanso opcional.
 Una plantilla nueva se puede asignar cuando contiene al menos un ejercicio.
 
 Al asignar una plantilla, su rutina base se copia para cinco semanas. Fer puede personalizar cada semana de un alumno sin cambiar las otras semanas ni los registros de días ya completados. La vista de Fer y la del alumno permiten elegir semana y día por separado.

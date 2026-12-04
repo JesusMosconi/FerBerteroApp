@@ -1,5 +1,5 @@
 # Client training and progress V1
-Branch: codex/v1-training-progress. Delivery: ask-on-risk. Runner: npm test, npm run typecheck, npm run build.
+Branch: codex/v1-training-progress. Delivery: ask-on-risk; chain strategy: feature-branch-chain (V1 integration branch, no PR publication authorized). Runner: npm test, npm run typecheck, npm run build.
 Objective: Turn the private demo into a five-week training flow with client accounts, truthful completion, and progress review.
 
 ## Specs
@@ -19,10 +19,10 @@ Objective: Turn the private demo into a five-week training flow with client acco
 - T1 [S11] inline, implemented and structurally verified, commit 2cb4cb2 — Establish shared visual tokens and component styling. Risk: none. Browser visual review pending.
 - T2 [S1-S2] inline, implemented and verified, commit 73f6e85 — Add five-week planning and protect completed-day prescriptions. Risk: item 1, persisted schema. Native review approved and acknowledged.
 - T3 [S7] inline, implemented with independent verification unavailable, commit 40ff6b2 — Add coach-managed client accounts, password change, disablement, and authorization. Risk: items 1 and 2, persisted schema and security. Native review approved and acknowledged; no real coach account bootstrapped.
-- T4 [S8-S9] inline, pending — Extend exercise media and rest prescription through catalog, template, and assignment. Risk: item 1, persisted schema.
+- T4 [S8-S9] inline, implemented and verified, commit pending — Extend exercise media and rest prescription through catalog, template, and assignment. Risk: item 1, persisted schema. Browser visual check pending.
 - T5 [S3-S6] inline, pending — Record set/representative results, exercise completion, partial sessions, and performed dates. Risk: item 1, persisted schema.
 - T6 [S10] inline, pending — Add client and coach progress views with explicit data granularity. Risk: none.
-- T7 [S1-S11] inline, pending — Exercise the complete mobile and desktop flow with separate coach/client identities.
+- T7 [S1-S11] inline, pending — Exercise the complete mobile and desktop flow with separate coach/client identities; remind the user to arrange independent security verification before real-client use.
 
 ## Log
 - L1 (2026-12-03): "Bueno, continuamos desde aca. Vamos a empezar con la implementacion."
@@ -39,3 +39,6 @@ Objective: Turn the private demo into a five-week training flow with client acco
 - L12 (2026-12-03): User agreed that Fer creates usernames and temporary passwords and clients must change them on first login. Implemented DB-backed accounts/sessions, coach bootstrap script, guarded pages and Server Actions, account creation, password change, and disablement without deleting training history. Migration 004 was rehearsed on a disposable DB and applied to authorized Neon after a 42,855-byte verified-TLS backup at .local/neon-before-client-accounts-2026-12-03.dump; students, assignments, and completions were unchanged, and no real accounts were created.
 - L13: Isolated integration suite passed 8/8, typecheck and build passed; unauthenticated local HTTP checks returned redirects for all coach/client pages. Independent verifier surfaced a login/password-rotation race, then failed with a model-provider refusal before final verification. Added credential-bound, row-locked session creation and a regression test; focused integration and final suite passed. Independent verification remains unavailable, not a PASS. Native review and actual coach bootstrap remain pending.
 - L14: Committed T3 as 40ff6b2. Native four-lens review approved and acknowledged after explicit user consent. The independent verifier remained unavailable, so this is not an independent verification PASS. Verifier scratch under the system temp directory was removed after its file locks cleared; no unrelated PostgreSQL process was terminated. V1 work remains pending at T4-T7.
+- L15 (2026-12-04): "Avanza con el resto, y despues recordame realizar esta revision". User authorized continuing T4-T7 while account access remains unsuitable for real clients. Remind them at V1 closure to arrange independent security verification; this is a milestone reminder in the current task, not a recurring automation.
+- L16: Added YouTube URL normalization/thumbnail, catalog default rest seconds, snapshot media fields, adjustable template/client rest prescriptions, and an optional client timer. RED observed for missing media module; focused media tests, isolated DB suite 10/10, typecheck, and build passed. Independent verifier replayed migration 005 twice without changing prior row values and verified media/rest isolation plus invalid-link rejection; no blockers. After a 49,518-byte verified-TLS backup at .local/neon-before-exercise-media-2026-12-04.dump, applied migration 005 to authorized Neon; existing catalog/template/assignment counts stayed 4/59/275. Browser interaction remains unverified.
+- L17 (2026-12-04): "Cadenas de PRs sobre una rama integradora". Chose feature-branch-chain; keep V1 integration isolated from main. This selects the future PR topology only and does not authorize publishing, pushing, or creating PRs.
