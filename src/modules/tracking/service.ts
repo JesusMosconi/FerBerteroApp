@@ -1,12 +1,42 @@
 import { pool } from "@/db/client";
 import { z } from "zod";
 
-export async function completeDay(input:unknown) {
-  const {studentId,dayId} = z.object({studentId:z.coerce.number().int().positive(),dayId:z.coerce.number().int().positive()}).parse(input);
-  const result = await pool().query("INSERT INTO completions(assignment_day_id,performed_on) SELECT d.id,(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date FROM assignment_days d JOIN assignments a ON a.id=d.assignment_id WHERE d.id=$1 AND a.student_id=$2 ON CONFLICT(assignment_day_id,performed_on) DO NOTHING RETURNING id",[dayId,studentId]);
+const id = z.coerce.number().int().positive();
+const date = z.iso.date();
+const metrics = z.object({ weight: z.coerce.number().min(0).max(999999.99), reps: z.coerce.number().int().positive().max(1000), rpe: z.coerce.number().min(1).max(10).multipleOf(0.5) });
+const resultInput = z.object({ studentId: id, dayId: id, exerciseId: id, performedOn: date, mode: z.enum(["completed", "representative", "per_set"]), setNumber: z.coerce.number().int().positive().max(100).optional(), weight: z.unknown().optional(), reps: z.unknown().optional(), rpe: z.unknown().optional() });
+
+export async function saveExerciseResult(input: unknown) {
+  const data = resultInput.parse(input);
+  const values = data.mode === "completed" ? null : metrics.parse({ weight: data.weight, reps: data.reps, rpe: data.rpe });
+  if (data.mode === "per_set" && !data.setNumber) throw new Error("Set number is required");
+  const client = await pool().connect();
+  try {
+    await client.query("BEGIN");
+    const owned = await client.query<{ sets: number | null }>("SELECT e.sets FROM assignment_exercises e JOIN assignment_blocks b ON b.id=e.block_id JOIN assignment_days d ON d.id=b.day_id JOIN assignments a ON a.id=d.assignment_id WHERE e.id=$1 AND d.id=$2 AND a.student_id=$3", [data.exerciseId, data.dayId, data.studentId]);
+    if (!owned.rowCount) throw new Error("Exercise does not belong to this client day");
+    if (data.mode === "per_set" && owned.rows[0].sets && data.setNumber! > owned.rows[0].sets) throw new Error("Set number exceeds the prescription");
+    const session = await client.query<{ id: number; finalized_at: Date | null }>("INSERT INTO completions(assignment_day_id,performed_on) VALUES($1,$2) ON CONFLICT(assignment_day_id,performed_on) DO UPDATE SET performed_on=EXCLUDED.performed_on RETURNING id,finalized_at", [data.dayId, data.performedOn]);
+    if (session.rows[0].finalized_at) throw new Error("This day is already finalized");
+    const previous = await client.query<{ id: number; mode: string }>("SELECT id,mode FROM exercise_results WHERE completion_id=$1 AND assignment_exercise_id=$2 FOR UPDATE", [session.rows[0].id, data.exerciseId]);
+    if (previous.rowCount && previous.rows[0].mode !== data.mode) await client.query("DELETE FROM exercise_results WHERE id=$1", [previous.rows[0].id]);
+    const result = await client.query<{ id: number }>("INSERT INTO exercise_results(completion_id,assignment_exercise_id,mode,weight,reps,rpe) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(completion_id,assignment_exercise_id) DO UPDATE SET mode=EXCLUDED.mode,weight=EXCLUDED.weight,reps=EXCLUDED.reps,rpe=EXCLUDED.rpe,recorded_at=now() RETURNING id", [session.rows[0].id, data.exerciseId, data.mode, data.mode === "representative" ? values!.weight : null, data.mode === "representative" ? values!.reps : null, data.mode === "representative" ? values!.rpe : null]);
+    if (data.mode === "per_set") await client.query("INSERT INTO exercise_set_results(exercise_result_id,set_number,weight,reps,rpe) VALUES($1,$2,$3,$4,$5) ON CONFLICT(exercise_result_id,set_number) DO UPDATE SET weight=EXCLUDED.weight,reps=EXCLUDED.reps,rpe=EXCLUDED.rpe,recorded_at=now()", [result.rows[0].id, data.setNumber, values!.weight, values!.reps, values!.rpe]);
+    await client.query("COMMIT");
+  } catch (error) { await client.query("ROLLBACK"); throw error; }
+  finally { client.release(); }
+}
+
+export async function completeDay(input: unknown) {
+  const { studentId, dayId, performedOn } = z.object({ studentId: id, dayId: id, performedOn: date.optional() }).parse(input);
+  const result = await pool().query("INSERT INTO completions(assignment_day_id,performed_on,finalized_at) SELECT d.id,COALESCE($3::date,(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date),now() FROM assignment_days d JOIN assignments a ON a.id=d.assignment_id WHERE d.id=$1 AND a.student_id=$2 ON CONFLICT(assignment_day_id,performed_on) DO UPDATE SET finalized_at=COALESCE(completions.finalized_at,now()) WHERE completions.finalized_at IS NULL RETURNING id", [dayId, studentId, performedOn ?? null]);
   return !!result.rowCount;
 }
 
-export async function getStudentCompletions(studentId:number) {
-  return (await pool().query<{week_number:number; weekday:number; title:string; performed_on:string}>("SELECT d.week_number,d.weekday,d.title,to_char(c.performed_on,'YYYY-MM-DD') AS performed_on FROM completions c JOIN assignment_days d ON d.id=c.assignment_day_id JOIN assignments a ON a.id=d.assignment_id WHERE a.student_id=$1 ORDER BY c.performed_on DESC,c.id DESC",[studentId])).rows;
+export async function getDayResults(studentId: number, dayId: number, performedOn: string) {
+  return (await pool().query<{ exercise_id: number; mode: string; weight: string | null; reps: number | null; rpe: string | null; rir: string | null; set_number: number | null; set_weight: string | null; set_reps: number | null; set_rpe: string | null; set_rir: string | null; finalized_at: Date | null }>("SELECT er.assignment_exercise_id AS exercise_id,er.mode,er.weight,er.reps,er.rpe,er.rir,s.set_number,s.weight AS set_weight,s.reps AS set_reps,s.rpe AS set_rpe,s.rir AS set_rir,c.finalized_at FROM exercise_results er JOIN completions c ON c.id=er.completion_id JOIN assignment_days d ON d.id=c.assignment_day_id JOIN assignments a ON a.id=d.assignment_id LEFT JOIN exercise_set_results s ON s.exercise_result_id=er.id WHERE a.student_id=$1 AND d.id=$2 AND c.performed_on=$3 ORDER BY er.assignment_exercise_id,s.set_number", [studentId, dayId, performedOn])).rows;
+}
+
+export async function getStudentCompletions(studentId: number) {
+  return (await pool().query<{ assignment_day_id: number; week_number: number; weekday: number; title: string; performed_on: string; finalized_at: Date | null; done_count: number; total_count: number }>("SELECT d.id AS assignment_day_id,d.week_number,d.weekday,d.title,to_char(c.performed_on,'YYYY-MM-DD') AS performed_on,c.finalized_at,COUNT(DISTINCT er.assignment_exercise_id)::int AS done_count,(SELECT COUNT(*)::int FROM assignment_exercises e JOIN assignment_blocks b ON b.id=e.block_id WHERE b.day_id=d.id) AS total_count FROM completions c JOIN assignment_days d ON d.id=c.assignment_day_id JOIN assignments a ON a.id=d.assignment_id LEFT JOIN exercise_results er ON er.completion_id=c.id WHERE a.student_id=$1 GROUP BY c.id,d.id ORDER BY c.performed_on DESC,c.id DESC", [studentId])).rows;
 }

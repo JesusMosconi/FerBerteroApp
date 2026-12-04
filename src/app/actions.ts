@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { assignTemplate, updateExercise } from "@/modules/assignments/service";
-import { completeDay } from "@/modules/tracking/service";
+import { completeDay, saveExerciseResult } from "@/modules/tracking/service";
 import { requireClient, requireCoach } from "@/modules/auth/session";
 
 export async function assignAction(form:FormData) {
@@ -25,8 +25,17 @@ export async function updateExerciseAction(form:FormData) {
 export async function completeDayAction(form:FormData) {
   const studentId = String(form.get("studentId") ?? "");
   await requireClient(Number(studentId));
-  await completeDay({studentId,dayId:form.get("dayId")});
+  await completeDay({studentId,dayId:form.get("dayId"),performedOn:form.get("performedOn")});
   revalidatePath(`/alumno/${studentId}`);
   revalidatePath("/fer");
-  redirect(`/alumno/${studentId}?week=${form.get("week") ?? 1}&day=${form.get("day")}`);
+  redirect(`/alumno/${studentId}?week=${form.get("week") ?? 1}&day=${form.get("day")}&date=${form.get("performedOn")}`);
+}
+
+export async function saveExerciseResultAction(form: FormData) {
+  const studentId = String(form.get("studentId") ?? "");
+  await requireClient(Number(studentId));
+  await saveExerciseResult({ studentId, dayId: form.get("dayId"), exerciseId: form.get("exerciseId"), performedOn: form.get("performedOn"), mode: form.get("mode"), setNumber: form.get("setNumber") ?? undefined, weight: form.get("weight"), reps: form.get("reps"), rpe: form.get("rpe") });
+  revalidatePath(`/alumno/${studentId}`);
+  revalidatePath("/fer");
+  redirect(`/alumno/${studentId}?week=${form.get("week") ?? 1}&day=${form.get("day")}&date=${form.get("performedOn")}`);
 }

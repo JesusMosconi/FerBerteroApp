@@ -5,15 +5,16 @@ import { BrandHeader } from "@/components/brand-header";
 import { getStudent } from "@/modules/students/repository";
 import { getStudentAssignment } from "@/modules/assignments/service";
 import { getAssignmentDays, weekInput, weekdayNames } from "@/modules/routines/repository";
-import { getStudentCompletions } from "@/modules/tracking/service";
+import { getDayResults, getStudentCompletions } from "@/modules/tracking/service";
 import { requireClient } from "@/modules/auth/session";
 import { logoutAction } from "@/app/auth-actions";
 import { RestTimer } from "@/components/rest-timer";
 import { parseRestSeconds, youtubeThumbnailUrl } from "@/modules/exercises/media";
+import { ExerciseResultForms } from "@/components/exercise-result-forms";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string; week?: string }> }) {
+export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string; week?: string; date?: string }> }) {
   const { id } = await params;
   await requireClient(Number(id));
   const query = await searchParams;
@@ -26,6 +27,10 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   const todayIndex = ["", "monday", "tuesday", "wednesday", "thursday", "friday"].indexOf(today.toLowerCase());
   const selected = days.find(day => day.weekday === Number(query.day)) ?? days.find(day => day.weekday === todayIndex) ?? days[0];
   const completions = await getStudentCompletions(student.id);
+  const todayDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const performedOn = /^\d{4}-\d{2}-\d{2}$/.test(query.date ?? "") ? query.date! : todayDate;
+  const results = selected ? await getDayResults(student.id, selected.id, performedOn) : [];
+  const selectedSession = completions.find(completion => completion.assignment_day_id === selected?.id && completion.performed_on === performedOn);
 
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-20 pt-5 sm:px-8 sm:pt-8">
     <BrandHeader view="Alumno" />
@@ -46,6 +51,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Semana {week} · {weekdayNames[selected.weekday]} · día planificado</p>
           <h2 className="mt-2 text-xl font-bold">{selected.title}</h2>
           <p className="mt-2 text-xs leading-relaxed text-muted">Si entrenás otro día, la fecha real queda registrada por separado.</p>
+          <form method="get" className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><label className="text-xs font-semibold">Fecha realizada<input className="field mt-1" type="date" name="date" defaultValue={performedOn} required /></label><button className="btn btn-secondary text-xs" type="submit">Ver fecha</button></form>
         </section>
 
         <div className="mt-5 space-y-4">
@@ -65,6 +71,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                   {exercise.instructions && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">{exercise.instructions}</p>}
                   {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-3 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso indicado: ${exercise.weight}`, exercise.rpe && `RPE indicado: ${exercise.rpe}`, exercise.rest && `Descanso: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
                   {parseRestSeconds(exercise.rest) && <RestTimer seconds={parseRestSeconds(exercise.rest)!} />}
+                  <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} results={results.filter(result => result.exercise_id === exercise.id)} finalized={!!selectedSession?.finalized_at} />
                 </div>
               </details>
             </li>)}</ol>
@@ -72,9 +79,9 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         </div>
 
         <form action={completeDayAction} className="mx-auto mt-6 w-full max-w-xl">
-          <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="week" value={week} />
-          <button type="submit" className="btn btn-primary w-full">Marcar entrenamiento como completado</button>
-          <p className="mt-2 text-center text-xs text-muted">{completions.some(completion => completion.week_number === week && completion.weekday === selected.weekday) ? "Ya existe un registro para este día planificado." : "La fecha real se registra al completar."}</p>
+          <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="week" value={week} /><input type="hidden" name="performedOn" value={performedOn} />
+          <button type="submit" className="btn btn-primary w-full" disabled={!!selectedSession?.finalized_at}>Finalizar día (sin completar ejercicios pendientes)</button>
+          <p className="mt-2 text-center text-xs text-muted">{selectedSession ? `${selectedSession.done_count} de ${selectedSession.total_count} ejercicios completados${selectedSession.finalized_at ? " · día cerrado" : " · día abierto"}` : "Los ejercicios no cargados quedarán pendientes."}</p>
         </form>
       </> : <p className="card mt-6 p-4 text-sm">Todavía no tenés una rutina asignada.</p>}
     </div>

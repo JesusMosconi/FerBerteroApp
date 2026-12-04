@@ -5,7 +5,7 @@ import { createCatalogExercise, updateCatalogExercise, listWorkTypes } from "../
 import { createTemplate, addTemplateDay, addTemplateBlock, addTemplateExercise, updateTemplateExercise, removeTemplateExercise, listTemplateDays } from "../src/modules/routines/service";
 import { assignTemplate, getStudentAssignment, updateExercise } from "../src/modules/assignments/service";
 import { getAssignmentDays } from "../src/modules/routines/repository";
-import { completeDay } from "../src/modules/tracking/service";
+import { completeDay, getDayResults, getStudentCompletions, saveExerciseResult } from "../src/modules/tracking/service";
 import { authenticate, changePassword, createClientAccount, createSession, disableClientAccount, getSessionAccount, listClientAccounts } from "../src/modules/auth/service";
 
 test("catalog and template edits preserve assignment snapshots", { skip: !process.env.FER_DB_TEST_URL }, async () => {
@@ -86,5 +86,35 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.equal(await getSessionAccount(secondToken), null);
   assert.equal(await authenticate({ username: loginName, password: "Changed-test-passphrase-84" }), null);
   assert.equal((await pool().query("SELECT 1 FROM students WHERE id=$1", [clientAccount.student_id])).rowCount, 1);
+  const weekTwo = (await getAssignmentDays(first.id, 2))[0];
+  const loggedExercise = weekTwo.blocks[0].exercises[0];
+  const performedOn = "2026-12-01";
+  await assert.rejects(saveExerciseResult({ studentId: students[1].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "completed" }));
+  assert.equal((await pool().query("SELECT 1 FROM completions WHERE assignment_day_id=$1 AND performed_on=$2", [weekTwo.id, performedOn])).rowCount, 0);
+  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "representative", weight: "75", reps: "8", rpe: "8.5" });
+  let logged = await getDayResults(students[0].id, weekTwo.id, performedOn);
+  assert.equal(logged[0].mode, "representative");
+  assert.equal(logged[0].rir, "1.5");
+  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", setNumber: "1", weight: "70", reps: "10", rpe: "8" });
+  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", setNumber: "2", weight: "75", reps: "8", rpe: "9" });
+  logged = await getDayResults(students[0].id, weekTwo.id, performedOn);
+  assert.equal(logged.length, 2);
+  assert.equal(logged[1].set_rir, "1.0");
+  await assert.rejects(saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", setNumber: "5", weight: "75", reps: "8", rpe: "9" }));
+  await pool().query("INSERT INTO assignment_exercises(block_id,position,name) VALUES($1,2,'Unlogged accessory')", [weekTwo.blocks[0].id]);
+  assert.equal(await completeDay({ studentId: students[0].id, dayId: weekTwo.id, performedOn }), true);
+  assert.equal(await completeDay({ studentId: students[0].id, dayId: weekTwo.id, performedOn }), false);
+  await assert.rejects(saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "completed" }));
+  const partial = (await getStudentCompletions(students[0].id)).find(item => item.week_number === 2 && item.performed_on === performedOn);
+  assert.ok(partial);
+  assert.equal(partial.done_count, 1);
+  assert.equal(partial.total_count, 2);
+  assert.ok(partial.finalized_at);
+  const missedDay = (await getAssignmentDays(first.id, 3))[0];
+  assert.equal(await completeDay({ studentId: students[0].id, dayId: missedDay.id, performedOn: "2026-11-30" }), true);
+  const missed = (await getStudentCompletions(students[0].id)).find(item => item.week_number === 3 && item.performed_on === "2026-11-30");
+  assert.ok(missed);
+  assert.equal(missed.done_count, 0);
+  assert.equal(missed.total_count, 1);
   await pool().end();
 });

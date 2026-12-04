@@ -45,7 +45,7 @@ El seed es idempotente y no modifica copias ya asignadas. `npm run db:migrate` a
 En **Vista Fer**, abrí **Ejercicios** para crear fichas con nombre, tipo de trabajo, descripción, instrucciones, enlace de YouTube y descanso predeterminado en segundos. Después abrí **Plantillas** para crear una rutina, agregar días, bloques y ejercicios de la biblioteca, y ajustar series, descanso o indicaciones. Una ficha modificada no cambia los ejercicios ya copiados en plantillas; una plantilla modificada solo afecta a las asignaciones nuevas. Las asignaciones existentes se pueden personalizar por alumno desde el panel de Fer. El alumno puede abrir el detalle del ejercicio para ver la portada del video e iniciar, pausar o reiniciar un temporizador de descanso opcional.
 Una plantilla nueva se puede asignar cuando contiene al menos un ejercicio.
 
-Al asignar una plantilla, su rutina base se copia para cinco semanas. Fer puede personalizar cada semana de un alumno sin cambiar las otras semanas ni los registros de días ya completados. La vista de Fer y la del alumno permiten elegir semana y día por separado.
+Al asignar una plantilla, su rutina base se copia para cinco semanas. Fer puede personalizar cada semana de un alumno sin cambiar las otras semanas ni los registros de días ya completados. La vista de Fer y la del alumno permiten elegir semana y día por separado. El alumno elige la fecha realizada, puede marcar un ejercicio sin valores, guardar una serie representativa o cargar series individuales con peso, repeticiones y RPE; el RIR se calcula como 10 − RPE. Finalizar el día conserva los ejercicios no registrados como pendientes y bloquea cambios a ese registro. La fecha realizada y el momento de carga se guardan por separado.
 
 Los tipos de trabajo iniciales son Movilidad, Activación, Fuerza, Resistencia, Estabilidad y Acondicionamiento. Los ejercicios de la plantilla precargada permanecen en ella, pero no se importan automáticamente a la biblioteca.
 
@@ -63,7 +63,7 @@ npm run build
 
 Para correr también la prueba de integración contra una base **desechable** ya migrada y con seed, establecé `FER_DB_TEST_URL` con su URL y ejecutá `npm test`. La prueba crea y elimina datos de prueba; nunca la apuntes a la base que usás para la demo.
 
-Para comprobar persistencia, asigná la plantilla a ambos alumnos, cambiá el lunes de uno, verificá que el otro no cambió, completá el lunes desde la vista alumno y recargá Seguimiento en Fer. El día planificado es `weekday` (lunes=1…viernes=5); la fecha real se guarda en `completions.performed_on` con zona horaria de Buenos Aires.
+Para comprobar persistencia, asigná la plantilla a ambos alumnos, cambiá el lunes de uno y verificá que el otro no cambió. Desde la vista alumno, registrá una serie representativa o una serie individual, dejá otro ejercicio pendiente y cerrá el día; en Seguimiento de Fer debe aparecer el conteo parcial. El día planificado es `weekday` (lunes=1…viernes=5); la fecha elegida se guarda en `completions.performed_on`, el momento de carga en `recorded_at` y el cierre en `finalized_at`.
 
 ## Organización y decisión de datos
 
