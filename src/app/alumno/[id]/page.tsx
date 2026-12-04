@@ -39,6 +39,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
       <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Tu entrenamiento</h1>
       <p className="mt-3 text-sm text-muted">{assignment?.template_name ?? "Tu rutina aparecerá cuando Fer la asigne."}</p>
       <nav className="mt-4 flex gap-4 text-xs font-semibold text-accent-soft"><a href="/change-password">Cambiar contraseña</a><form action={logoutAction}><button type="submit">Cerrar sesión</button></form></nav>
+      <Link href={`/alumno/${student.id}/progreso`} className="btn btn-secondary mt-4 text-sm">Ver mi progreso</Link>
 
       {selected ? <>
         <nav aria-label="Semanas del mesociclo" className="day-strip mt-6 flex max-w-full gap-2 overflow-x-auto pb-2">

@@ -47,6 +47,8 @@ Una plantilla nueva se puede asignar cuando contiene al menos un ejercicio.
 
 Al asignar una plantilla, su rutina base se copia para cinco semanas. Fer puede personalizar cada semana de un alumno sin cambiar las otras semanas ni los registros de días ya completados. La vista de Fer y la del alumno permiten elegir semana y día por separado. El alumno elige la fecha realizada, puede marcar un ejercicio sin valores, guardar una serie representativa o cargar series individuales con peso, repeticiones y RPE; el RIR se calcula como 10 − RPE. Finalizar el día conserva los ejercicios no registrados como pendientes y bloquea cambios a ese registro. La fecha realizada y el momento de carga se guardan por separado.
 
+**Progreso** está disponible para el alumno y, por cliente, para Fer. Los días cerrados se comparan con los planificados en la asignación actual. Las sesiones sin detalle se muestran como dato desconocido de ejercicios, no como cero ejercicios realizados. El rendimiento solo presenta valores efectivamente cargados, indicando si pertenecen a series individuales o a una serie representativa; no mezcla ambas modalidades en promedios. Cambiar de modalidad de un ejercicio antes de cerrar el día reemplaza sus valores anteriores.
+
 Los tipos de trabajo iniciales son Movilidad, Activación, Fuerza, Resistencia, Estabilidad y Acondicionamiento. Los ejercicios de la plantilla precargada permanecen en ella, pero no se importan automáticamente a la biblioteca.
 
 ## Dos dispositivos

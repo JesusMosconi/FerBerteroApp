@@ -5,7 +5,7 @@ import { createCatalogExercise, updateCatalogExercise, listWorkTypes } from "../
 import { createTemplate, addTemplateDay, addTemplateBlock, addTemplateExercise, updateTemplateExercise, removeTemplateExercise, listTemplateDays } from "../src/modules/routines/service";
 import { assignTemplate, getStudentAssignment, updateExercise } from "../src/modules/assignments/service";
 import { getAssignmentDays } from "../src/modules/routines/repository";
-import { completeDay, getDayResults, getStudentCompletions, saveExerciseResult } from "../src/modules/tracking/service";
+import { completeDay, getDayResults, getStudentCompletions, getStudentProgress, saveExerciseResult } from "../src/modules/tracking/service";
 import { authenticate, changePassword, createClientAccount, createSession, disableClientAccount, getSessionAccount, listClientAccounts } from "../src/modules/auth/service";
 
 test("catalog and template edits preserve assignment snapshots", { skip: !process.env.FER_DB_TEST_URL }, async () => {
@@ -116,5 +116,13 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.ok(missed);
   assert.equal(missed.done_count, 0);
   assert.equal(missed.total_count, 1);
+  const progress = await getStudentProgress(students[0].id, first.id);
+  assert.equal(progress.plannedDays, 5);
+  assert.equal(progress.closedDays, 3);
+  assert.equal(progress.detailedSessions, 1);
+  assert.equal(progress.withoutDetail, 2);
+  assert.equal(progress.modeCounts.per_set, 1);
+  assert.equal(progress.performance.length, 2);
+  assert.ok(progress.performance.every(entry => entry.mode === "per_set"));
   await pool().end();
 });

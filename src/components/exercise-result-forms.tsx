@@ -7,6 +7,7 @@ export function ExerciseResultForms({ studentId, dayId, exerciseId, week, day, p
   const shared = <><input type="hidden" name="studentId" value={studentId} /><input type="hidden" name="dayId" value={dayId} /><input type="hidden" name="exerciseId" value={exerciseId} /><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={day} /><input type="hidden" name="performedOn" value={performedOn} /></>;
   return <section className="mt-4 border-t border-line pt-4">
     <h4 className="text-sm font-bold">Cargar datos</h4>
+    <p className="mt-1 text-xs text-muted">Elegí una modalidad. Si cambiás de modalidad, los valores anteriores de este ejercicio se reemplazan.</p>
     {first && <p className="mt-2 text-xs text-accent-soft">{first.mode === "completed" ? "Completado sin valores" : first.mode === "representative" ? `Serie representativa: ${first.weight} kg · ${first.reps} rep · RPE ${first.rpe} · RIR ${first.rir}` : `Cargadas ${results.length} series`}</p>}
     {first?.mode === "per_set" && <ul className="mt-2 text-xs text-muted">{results.map(result => <li key={result.set_number}>Serie {result.set_number}: {result.set_weight} kg · {result.set_reps} rep · RPE {result.set_rpe} · RIR {result.set_rir}</li>)}</ul>}
     {finalized ? <p className="mt-3 text-xs text-muted">Este día ya se cerró.</p> : <>
