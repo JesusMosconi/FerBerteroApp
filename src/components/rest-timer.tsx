@@ -1,26 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { remainingMilliseconds } from "@/modules/exercises/rest-clock";
 
 export function RestTimer({ seconds }: { seconds: number }) {
-  const [remaining, setRemaining] = useState(seconds);
+  const [remainingMs, setRemainingMs] = useState(seconds * 1000);
   const [running, setRunning] = useState(false);
+  const deadline = useRef<number | null>(null);
 
   useEffect(() => {
     if (!running) return;
-    const interval = window.setInterval(() => setRemaining(value => Math.max(0, value - 1)), 1000);
+    const interval = window.setInterval(() => {
+      const value = remainingMilliseconds(deadline.current ?? Date.now(), Date.now());
+      setRemainingMs(value);
+      if (value === 0) setRunning(false);
+    }, 250);
     return () => window.clearInterval(interval);
   }, [running]);
-  useEffect(() => { if (remaining === 0) setRunning(false); }, [remaining]);
 
+  const remaining = Math.ceil(remainingMs / 1000);
   const time = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
   return <div className="mt-4 rounded-2xl border border-line bg-panel-raised p-3">
     <p className="text-xs font-bold uppercase tracking-wider text-muted">Descanso opcional</p>
     <div className="mt-2 flex items-center justify-between gap-3">
       <span role="timer" className="text-2xl font-black tabular-nums text-ink">{time}</span>
       <div className="flex gap-2">
-        <button className="btn btn-secondary min-h-10 text-xs" type="button" onClick={() => setRunning(value => !value)} disabled={remaining === 0}>{running ? "Pausar" : "Iniciar"}</button>
-        <button className="btn btn-secondary min-h-10 text-xs" type="button" onClick={() => { setRunning(false); setRemaining(seconds); }}>Reiniciar</button>
+        <button className="btn btn-secondary min-h-10 text-xs" type="button" onClick={() => { if (running) { setRemainingMs(remainingMilliseconds(deadline.current ?? Date.now(), Date.now())); setRunning(false); } else { deadline.current = Date.now() + remainingMs; setRunning(true); } }} disabled={remaining === 0}>{running ? "Pausar" : "Iniciar"}</button>
+        <button className="btn btn-secondary min-h-10 text-xs" type="button" onClick={() => { setRunning(false); deadline.current = null; setRemainingMs(seconds * 1000); }}>Reiniciar</button>
       </div>
     </div>
   </div>;
