@@ -37,5 +37,5 @@ export async function saveExerciseResultAction(form: FormData) {
   await saveExerciseResult({ studentId, dayId: form.get("dayId"), exerciseId: form.get("exerciseId"), performedOn: form.get("performedOn"), mode: form.get("mode"), setNumber: form.get("setNumber") ?? undefined, weight: form.get("weight"), reps: form.get("reps"), rpe: form.get("rpe") });
   revalidatePath(`/alumno/${studentId}`);
   revalidatePath("/fer");
-  redirect(`/alumno/${studentId}?week=${form.get("week") ?? 1}&day=${form.get("day")}&date=${form.get("performedOn")}`);
+  redirect(`/alumno/${studentId}?week=${form.get("week") ?? 1}&day=${form.get("day")}&date=${form.get("performedOn")}&exercise=${form.get("exerciseId")}`);
 }

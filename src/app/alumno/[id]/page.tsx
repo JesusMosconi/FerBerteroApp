@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { completeDayAction } from "@/app/actions";
+import { completeDayAction, saveExerciseResultAction } from "@/app/actions";
 import { BrandHeader } from "@/components/brand-header";
 import { getStudent } from "@/modules/students/repository";
 import { getStudentAssignment } from "@/modules/assignments/service";
@@ -8,13 +8,13 @@ import { getAssignmentDays, weekInput, weekdayNames } from "@/modules/routines/r
 import { getDayResults, getStudentCompletions } from "@/modules/tracking/service";
 import { requireClient } from "@/modules/auth/session";
 import { logoutAction } from "@/app/auth-actions";
-import { RestTimer } from "@/components/rest-timer";
+import { isActivationBlock } from "@/modules/tracking/activation";
 import { parseRestSeconds, youtubeThumbnailUrl } from "@/modules/exercises/media";
 import { ExerciseResultForms } from "@/components/exercise-result-forms";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string; week?: string; date?: string }> }) {
+export default async function StudentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string; week?: string; date?: string; exercise?: string }> }) {
   const { id } = await params;
   await requireClient(Number(id));
   const query = await searchParams;
@@ -59,7 +59,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           {selected.blocks.map(block => <section key={block.id} className="card mx-auto w-full max-w-xl p-4 sm:p-5">
             <h3 className="text-xs font-bold uppercase tracking-widest text-accent-soft">{block.name}</h3>
             <ol className="mt-3 divide-y divide-line">{block.exercises.map((exercise, index) => <li key={exercise.id} className="min-w-0 py-3 first:pt-0 last:pb-0">
-              <details className="group min-w-0">
+              <div className="flex items-start gap-2"><details className="group min-w-0 flex-1" open={query.exercise === String(exercise.id)}>
                 <summary className="flex cursor-pointer list-none items-start gap-3">
                   <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel-raised text-xs font-bold text-accent">{index + 1}</span>
                   <span className="min-w-0 flex-1"><strong className="block text-sm leading-snug">{exercise.name}</strong><span className="mt-1 block text-xs text-muted">{exercise.sets ? `${exercise.sets} series` : ""}{exercise.sets && exercise.prescription ? " · " : ""}{exercise.prescription}</span></span>
@@ -71,19 +71,18 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                   {exercise.description && <p className="mt-2 text-sm leading-relaxed text-muted">{exercise.description}</p>}
                   {exercise.instructions && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">{exercise.instructions}</p>}
                   {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-3 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso indicado: ${exercise.weight}`, exercise.rpe && `RPE indicado: ${exercise.rpe}`, exercise.rest && `Descanso: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
-                  {parseRestSeconds(exercise.rest) && <RestTimer seconds={parseRestSeconds(exercise.rest)!} />}
-                  <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} results={results.filter(result => result.exercise_id === exercise.id)} finalized={!!selectedSession?.finalized_at} />
+                  {isActivationBlock(block.name) ? <p className="mt-4 text-xs text-muted">Activación · seguí las indicaciones, sin registro individual.</p> : <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} restSeconds={parseRestSeconds(exercise.rest)} results={results.filter(result => result.exercise_id === exercise.id)} finalized={!!selectedSession?.finalized_at} />}
                 </div>
-              </details>
+              </details>{!isActivationBlock(block.name) && !selectedSession?.finalized_at && <form action={saveExerciseResultAction}><input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="exerciseId" value={exercise.id} /><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="performedOn" value={performedOn} /><input type="hidden" name="mode" value="completed" /><button type="submit" aria-label={`Marcar ${exercise.name} como completado sin datos`} className="grid size-9 shrink-0 place-items-center rounded-full border border-accent text-accent" title="Completar sin datos">✓</button></form>}</div>
             </li>)}</ol>
           </section>)}
         </div>
 
-        <form action={completeDayAction} className="mx-auto mt-6 w-full max-w-xl">
+        {selectedSession?.finalized_at ? <section className="card mx-auto mt-6 w-full max-w-xl p-4 text-center"><strong className="text-accent-soft">Día finalizado</strong><p className="mt-2 text-xs text-muted">{selectedSession.done_count} de {selectedSession.total_count} ejercicios registrados · podés consultar el entrenamiento, pero no editarlo.</p></section> : <form action={completeDayAction} className="mx-auto mt-6 w-full max-w-xl">
           <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="week" value={week} /><input type="hidden" name="performedOn" value={performedOn} />
-          <button type="submit" className="btn btn-primary w-full" disabled={!!selectedSession?.finalized_at}>Finalizar día (sin completar ejercicios pendientes)</button>
+          <button type="submit" className="btn btn-primary w-full">Finalizar día (sin completar ejercicios pendientes)</button>
           <p className="mt-2 text-center text-xs text-muted">{selectedSession ? `${selectedSession.done_count} de ${selectedSession.total_count} ejercicios completados${selectedSession.finalized_at ? " · día cerrado" : " · día abierto"}` : "Los ejercicios no cargados quedarán pendientes."}</p>
-        </form>
+        </form>}
       </> : <p className="card mt-6 p-4 text-sm">Todavía no tenés una rutina asignada.</p>}
     </div>
   </main>;

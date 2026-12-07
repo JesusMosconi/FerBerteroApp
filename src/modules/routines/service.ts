@@ -44,12 +44,19 @@ export async function renameTemplate(templateId: unknown, input: unknown): Promi
 
 export async function addTemplateDay(input: unknown): Promise<number> {
   const data = templateDayInput.parse(input);
-  const result = await pool().query<{ id: number }>(
-    "INSERT INTO template_days(template_id,weekday,title) SELECT id,$2,$3 FROM routine_templates WHERE id=$1 ON CONFLICT(template_id,weekday) DO NOTHING RETURNING template_days.id",
-    [data.templateId, data.weekday, data.title],
-  );
-  if (!result.rowCount) throw new Error("Day already exists or template not found");
-  return result.rows[0].id;
+  const client = await pool().connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query<{ id: number }>(
+      "INSERT INTO template_days(template_id,weekday,title) SELECT id,$2,$3 FROM routine_templates WHERE id=$1 ON CONFLICT(template_id,weekday) DO NOTHING RETURNING template_days.id",
+      [data.templateId, data.weekday, data.title],
+    );
+    if (!result.rowCount) throw new Error("Day already exists or template not found");
+    await client.query("INSERT INTO template_blocks(day_id,position,name) VALUES($1,1,'Activación')", [result.rows[0].id]);
+    await client.query("COMMIT");
+    return result.rows[0].id;
+  } catch (error) { await client.query("ROLLBACK"); throw error; }
+  finally { client.release(); }
 }
 
 export async function renameTemplateDay(dayId: unknown, title: unknown): Promise<void> {

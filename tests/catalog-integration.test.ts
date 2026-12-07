@@ -27,9 +27,12 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
 
   await updateCatalogExercise(catalogId, { name: `Integration press ${Date.now()}`, workTypeId: type.id, description: "Changed description", instructions: "Changed instructions", videoUrl: "https://youtu.be/lmnopqrstuv", defaultRestSeconds: "120" });
   const templateDays = await listTemplateDays(templateId);
-  assert.equal(templateDays[0].blocks[0].exercises[0].instructions, "Original instructions");
-  assert.equal(templateDays[0].blocks[0].exercises[0].video_url, "https://www.youtube.com/watch?v=abcdefghijk");
-  assert.equal(templateDays[0].blocks[0].exercises[0].rest, "90 s");
+  assert.equal(templateDays[0].blocks[0].name, "Activación");
+  assert.equal(templateDays[0].blocks[0].exercises.length, 0);
+  const mainExercise = templateDays[0].blocks.find(block => block.name === "Main work")!.exercises[0];
+  assert.equal(mainExercise.instructions, "Original instructions");
+  assert.equal(mainExercise.video_url, "https://www.youtube.com/watch?v=abcdefghijk");
+  assert.equal(mainExercise.rest, "90 s");
   await updateTemplateExercise({ exerciseId, sets: "3", prescription: "6–8", weight: "", rpe: "", rest: "120 s", comments: "" });
   await assignTemplate({ studentId: students[1].id, templateId });
 
@@ -38,13 +41,13 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.ok(first && second);
   const firstDays = await getAssignmentDays(first.id);
   const secondDays = await getAssignmentDays(second.id);
-  const firstExercise = firstDays[0].blocks[0].exercises[0];
-  const secondExercise = secondDays[0].blocks[0].exercises[0];
-  const firstWeekThree = (await getAssignmentDays(first.id, 3))[0].blocks[0].exercises[0];
-  assert.equal((await getAssignmentDays(first.id, 5))[0].blocks[0].exercises[0].name, firstExercise.name);
+  const firstExercise = firstDays[0].blocks[1].exercises[0];
+  const secondExercise = secondDays[0].blocks[1].exercises[0];
+  const firstWeekThree = (await getAssignmentDays(first.id, 3))[0].blocks[1].exercises[0];
+  assert.equal((await getAssignmentDays(first.id, 5))[0].blocks[1].exercises[0].name, firstExercise.name);
   await updateExercise({ id: firstWeekThree.id, studentId: students[0].id, name: "Week three press", sets: "4", prescription: "8–12", weight: "", rpe: "", rest: "120 s", comments: "" });
-  assert.equal((await getAssignmentDays(first.id, 3))[0].blocks[0].exercises[0].name, "Week three press");
-  assert.equal((await getAssignmentDays(first.id, 2))[0].blocks[0].exercises[0].name, firstExercise.name);
+  assert.equal((await getAssignmentDays(first.id, 3))[0].blocks[1].exercises[0].name, "Week three press");
+  assert.equal((await getAssignmentDays(first.id, 2))[0].blocks[1].exercises[0].name, firstExercise.name);
   assert.notEqual(firstWeekThree.id, firstExercise.id);
   assert.equal(firstExercise.prescription, "8–12");
   assert.equal(secondExercise.prescription, "6–8");
@@ -57,12 +60,12 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   await removeTemplateExercise(exerciseId);
   const afterFirst = await getAssignmentDays(first.id);
   const afterSecond = await getAssignmentDays(second.id);
-  assert.equal(afterFirst[0].blocks[0].exercises[0].instructions, "Personalized instructions");
-  assert.equal(afterSecond[0].blocks[0].exercises[0].instructions, "Original instructions");
-  assert.equal((await listTemplateDays(templateId))[0].blocks[0].exercises.length, 0);
+  assert.equal(afterFirst[0].blocks[1].exercises[0].instructions, "Personalized instructions");
+  assert.equal(afterSecond[0].blocks[1].exercises[0].instructions, "Original instructions");
+  assert.equal((await listTemplateDays(templateId))[0].blocks[1].exercises.length, 0);
   assert.equal(await completeDay({ studentId: students[0].id, dayId: firstDays[0].id }), true);
   await assert.rejects(updateExercise({ id: firstExercise.id, studentId: students[0].id, name: "Retroactive edit", sets: "4", prescription: "8–12", weight: "", rpe: "", rest: "", comments: "" }));
-  assert.equal((await getAssignmentDays(first.id, 1))[0].blocks[0].exercises[0].name, "Personalized press");
+  assert.equal((await getAssignmentDays(first.id, 1))[0].blocks[1].exercises[0].name, "Personalized press");
 
   const loginName = `client.${Date.now()}`;
   await createClientAccount({ name: `Auth client ${Date.now()}`, username: loginName, temporaryPassword: "Temporary-test-passphrase-42" });
@@ -87,7 +90,7 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.equal(await authenticate({ username: loginName, password: "Changed-test-passphrase-84" }), null);
   assert.equal((await pool().query("SELECT 1 FROM students WHERE id=$1", [clientAccount.student_id])).rowCount, 1);
   const weekTwo = (await getAssignmentDays(first.id, 2))[0];
-  const loggedExercise = weekTwo.blocks[0].exercises[0];
+  const loggedExercise = weekTwo.blocks[1].exercises[0];
   const performedOn = "2026-12-01";
   await assert.rejects(saveExerciseResult({ studentId: students[1].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "completed" }));
   assert.equal((await pool().query("SELECT 1 FROM completions WHERE assignment_day_id=$1 AND performed_on=$2", [weekTwo.id, performedOn])).rowCount, 0);
@@ -101,7 +104,7 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.equal(logged.length, 2);
   assert.equal(logged[1].set_rir, "1.0");
   await assert.rejects(saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", setNumber: "5", weight: "75", reps: "8", rpe: "9" }));
-  await pool().query("INSERT INTO assignment_exercises(block_id,position,name) VALUES($1,2,'Unlogged accessory')", [weekTwo.blocks[0].id]);
+  await pool().query("INSERT INTO assignment_exercises(block_id,position,name) VALUES($1,2,'Unlogged accessory')", [weekTwo.blocks[1].id]);
   assert.equal(await completeDay({ studentId: students[0].id, dayId: weekTwo.id, performedOn }), true);
   assert.equal(await completeDay({ studentId: students[0].id, dayId: weekTwo.id, performedOn }), false);
   await assert.rejects(saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "completed" }));
