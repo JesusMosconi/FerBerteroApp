@@ -1,4 +1,4 @@
-type Entry = { performed_on: string; assignment_day_id: number; week_number: number; weekday: number; day_title: string; exercise_id: number; exercise_name: string; mode: string; set_number: number | null; weight: string; reps: number; rpe: string; rir: string };
+type Entry = { performed_on: string; assignment_day_id: number; week_number: number; weekday: number; day_title: string; exercise_id: number; exercise_name: string; work_type_name?: string | null; mode: string; set_number: number | null; weight: string; reps: number; rpe: string; rir: string };
 
 export function groupPerformance(entries: Entry[]) {
   const days = new Map<string, { key: string; date: string; week: number; weekday: number; title: string; exercises: { id: number; name: string; entries: Entry[] }[] }>();
@@ -37,12 +37,13 @@ export function weeklyPerformance(entries: Entry[]) {
 }
 
 export function exerciseRecords(entries: Entry[]) {
-  const records = new Map<number, { id: number; name: string; weight: number; estimatedOneRm: number | null }>();
+  const records = new Map<string, { id: string; name: string; workType: string | null; weight: number; estimatedOneRm: number | null }>();
   for (const entry of entries) {
+    const key = `${entry.exercise_name.trim().toLocaleLowerCase("es")}\u0000${(entry.work_type_name ?? "").trim().toLocaleLowerCase("es")}`;
     const weight = Number(entry.weight);
     const estimate = entry.reps <= 10 ? weight * (1 + entry.reps / 30) : null;
-    const current = records.get(entry.exercise_id);
-    records.set(entry.exercise_id, { id: entry.exercise_id, name: entry.exercise_name, weight: Math.max(current?.weight ?? 0, weight), estimatedOneRm: estimate === null ? current?.estimatedOneRm ?? null : Math.max(current?.estimatedOneRm ?? 0, estimate) });
+    const current = records.get(key);
+    records.set(key, { id: key, name: entry.exercise_name, workType: entry.work_type_name ?? null, weight: Math.max(current?.weight ?? 0, weight), estimatedOneRm: estimate === null ? current?.estimatedOneRm ?? null : Math.max(current?.estimatedOneRm ?? 0, estimate) });
   }
   return [...records.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

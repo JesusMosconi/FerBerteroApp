@@ -11,12 +11,13 @@ S5. Student and coach progress differ: student sees adherence, workout calendar,
 S6. All changes remain local on the feature branch. Preview is the intended target, not production; no push, PR, or deployment without separate remote authorization.
 
 ## Tasks
-- [x] T1 (S1, inline): activation creation and non-recording semantics. Unit tests passed; PostgreSQL integration pending.
-- [x] T2 (S2-S3, inline): exercise and day interaction. Independent verifier found and rechecked a corrected set-edit blocker.
-- [x] T3 (S4-S5, inline): role-specific progress and grouped logs. Unit tests passed.
+- [ ] T1 (S1, inline): activation creation and non-recording semantics in `738f0a2`. Unit tests passed; PostgreSQL integration pending.
+- [x] T2 (S2-S3, inline): exercise and day interaction in `738f0a2`. Independent verifier found and rechecked a corrected set-edit blocker.
+- [x] T3 (S4-S5, inline): role-specific progress and grouped logs in `738f0a2`; follow-up record-identity fix pending commit. Unit tests passed.
 - [ ] T4 (S6, inline): full checks passed locally; Preview publication and live PostgreSQL/browser checks pending separate authorization/access.
 
 ## Log
 L1 (2026-12-07): `Continuar el trabajo autorizado en FerBerteroApp desde la rama local ya creada codex/preview-training-experience ... La intención es ver los cambios en Preview, NO producción. No hacer push, PR ni despliegue sin confirmar destino/operación/credencial de acceso remoto con el usuario.`
 L2 (2026-12-07): User authorized `gpt-6-luna` as the substitute explorer model. Mapping completed read-only; worktree clean.
 L3 (2026-12-07): `npm test` 14 pass, 1 database integration skip; `npm run typecheck`, `npm run build`, and `git diff --check` passed. Independent verifier confirmed the set-edit correction. No remote operation performed. `gentle-ai review mode status` unavailable due repository-identity access denied. Engram mirror rejected canonical `ferberteroapp` project key.
+L4 (2026-12-07): Outside sandbox, review mode was on. Four-lens review for `738f0a2` was approved and acknowledged; its non-blocking warning found record identities were assignment-week-specific. A follow-up fix groups records by normalized exercise name and work type within the mesocycle. RED reproduced duplicate records, then GREEN; full checks: 15 tests passed, 1 database integration skipped, typecheck/build passed. No push or deployment.

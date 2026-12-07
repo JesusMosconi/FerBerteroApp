@@ -35,3 +35,10 @@ test("volume excludes representative sets and weekly RPE uses recorded values", 
   assert.equal(weeks[0].rpeSum / weeks[0].rpeCount, 25 / 3);
   assert.equal(exerciseRecords(entries).find(record => record.name === "Press")?.weight, 65);
 });
+
+test("records combine weekly copies of the same named exercise", () => {
+  const weeklyCopy = { ...entries[0], assignment_day_id: 11, week_number: 2, exercise_id: 18, weight: "70" };
+  const records = exerciseRecords([...entries, weeklyCopy]);
+  assert.equal(records.filter(record => record.name === "Press").length, 1);
+  assert.equal(records.find(record => record.name === "Press")?.weight, 70);
+});
