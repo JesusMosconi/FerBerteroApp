@@ -69,13 +69,13 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
               const canToggle = !activation && !selectedSession?.finalized_at && (!completed || exerciseResults[0].mode === "completed");
               const showCheck = !activation && (canToggle || completed);
               return <li key={exercise.id} className="min-w-0 py-3 first:pt-0 last:pb-0">
-              <div className="relative"><details className="group min-w-0" open={query.exercise === String(exercise.id)}>
+              <div className="exercise-card"><details className="group min-w-0" open={query.exercise === String(exercise.id)}>
                 <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 ${showCheck ? "pr-13" : ""}`}>
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel-raised text-xs font-bold text-accent">{index + 1}</span>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel-raised text-xs font-bold text-accent exercise-number">{index + 1}</span>
                   <span className="min-w-0 flex-1 wrap-anywhere"><strong className="block text-sm leading-snug">{exercise.name}</strong><span className="mt-1 block text-xs text-muted">{exercise.sets ? `${exercise.sets} series` : ""}{exercise.sets && exercise.prescription ? " · " : ""}{exercise.prescription}</span></span>
-                  <span aria-hidden="true" className="text-accent group-open:rotate-90">→</span>
+                  <span aria-hidden="true" className="exercise-chevron text-accent group-open:rotate-90">→</span>
                 </summary>
-                <div className="exercise-detail mt-3 w-full min-w-0 rounded-2xl p-3 sm:p-4">
+                <div className="exercise-detail mt-3 w-full min-w-0">
                   {exercise.video_url && <a href={exercise.video_url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl"><img src={youtubeThumbnailUrl(exercise.video_url) ?? ""} alt={`Video de ${exercise.name}`} className="aspect-video w-full object-cover" /><span className="block bg-panel-raised p-2 text-center text-xs font-semibold text-accent-soft">Ver video en YouTube ↗</span></a>}
                   {exercise.work_type_name && <p className="mt-3 text-xs font-bold uppercase text-accent-soft">{exercise.work_type_name}</p>}
                   {exercise.description && <p className="mt-2 text-sm leading-relaxed text-muted">{exercise.description}</p>}
@@ -83,7 +83,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                   {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-3 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso indicado: ${exercise.weight}`, exercise.rpe && `RPE indicado: ${exercise.rpe}`, exercise.rest && `Descanso: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
                   {activation ? <p className="mt-4 text-xs text-muted">Activación · seguí las indicaciones, sin registro individual.</p> : <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} restSeconds={parseRestSeconds(exercise.rest)} results={exerciseResults} finalized={!!selectedSession?.finalized_at} />}
                 </div>
-              </details>{showCheck && <div className="absolute top-0 right-0">
+              </details>{showCheck && <div className="exercise-card-check">
                 {canToggle ? <form action={saveExerciseResultAction}>
                   <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="exerciseId" value={exercise.id} /><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="performedOn" value={performedOn} /><input type="hidden" name="mode" value="completed" /><input type="hidden" name="quickComplete" value="true" />
                   <button type="submit" name="undoQuickComplete" value={completed ? "true" : "false"} aria-label={`Completado sin datos: ${exercise.name}`} aria-pressed={completed} title={completed ? "Desmarcar completado" : "Completar sin datos"} className={`exercise-check ${completed ? "exercise-check-done" : ""}`}><ExerciseCheckIcon /></button>

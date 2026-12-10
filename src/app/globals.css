@@ -29,9 +29,13 @@ a { text-decoration: none; }
 .btn-secondary:hover { border-color: #ff6b00; }
 .day-strip { scrollbar-width: thin; scrollbar-color: #ff6b00 #171717; }
 
-.exercise-detail {
+.exercise-card { position: relative; min-width: 0; }
+.exercise-card-check { position: absolute; inset: 0 0 auto auto; }
+.exercise-card:has(> details[open]) {
+  --exercise-inset: clamp(.65rem, 3vw, 1rem);
   color-scheme: light;
-  overflow-wrap: anywhere;
+  border-radius: 1.35rem;
+  padding: var(--exercise-inset);
   color: #171717;
   background: #fff;
   --color-ink: #171717;
@@ -40,7 +44,13 @@ a { text-decoration: none; }
   --color-panel-raised: #f4f4f5;
   --color-accent-soft: #a63c00;
 }
-.exercise-detail .field,
+.exercise-detail { overflow-wrap: anywhere; }
+.exercise-card:has(> details[open]) .exercise-card-check { inset: var(--exercise-inset) var(--exercise-inset) auto auto; }
+.exercise-card:has(> details[open]) .exercise-number { color: #171717; background: #ff6b00; }
+.exercise-card:has(> details[open]) .exercise-chevron { color: #171717; }
+.exercise-card:has(> details[open]) .exercise-check:not(.exercise-check-done) { border-color: #c5c5cf; color: #52525b; background: #f4f4f5; }
+.exercise-card:has(> details[open]) button.exercise-check:not(.exercise-check-done):hover { border-color: #767684; color: #171717; }
+.exercise-detail .field { border-color: #d3d3db; color: #171717; background: #f4f4f5; }
 .exercise-detail .btn-secondary { border-color: #b5b5bf; color: #171717; background: #fff; }
 .exercise-detail .btn-secondary:hover { border-color: #a63c00; }
 .exercise-check {
