@@ -101,6 +101,13 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.equal(logged[0].mode, "completed");
   assert.equal(logged[0].weight, null);
   assert.equal(logged[0].set_number, null);
+  const undoQuick = { ...quickCompletion, undoQuickComplete: true };
+  await saveExerciseResult(undoQuick);
+  await saveExerciseResult(undoQuick);
+  assert.deepEqual(await getDayResults(students[0].id, weekTwo.id, performedOn), []);
+  assert.equal((await pool().query("SELECT 1 FROM completions WHERE assignment_day_id=$1 AND performed_on=$2", [weekTwo.id, performedOn])).rowCount, 0);
+  await saveExerciseResult(quickCompletion);
+  assert.equal((await getDayResults(students[0].id, weekTwo.id, performedOn))[0].mode, "completed");
   await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "representative", weight: "75", reps: "8", rpe: "8.5" });
   logged = await getDayResults(students[0].id, weekTwo.id, performedOn);
   assert.equal(logged[0].mode, "representative");
@@ -112,11 +119,14 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.equal(logged[1].set_rir, "1.0");
   await saveExerciseResult(quickCompletion);
   assert.deepEqual(await getDayResults(students[0].id, weekTwo.id, performedOn), logged);
+  await saveExerciseResult(undoQuick);
+  assert.deepEqual(await getDayResults(students[0].id, weekTwo.id, performedOn), logged);
   await assert.rejects(saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", setNumber: "5", weight: "75", reps: "8", rpe: "9" }));
   await pool().query("INSERT INTO assignment_exercises(block_id,position,name) VALUES($1,2,'Unlogged accessory')", [weekTwo.blocks[1].id]);
   assert.equal(await completeDay({ studentId: students[0].id, dayId: weekTwo.id, performedOn }), true);
   assert.equal(await completeDay({ studentId: students[0].id, dayId: weekTwo.id, performedOn }), false);
   await assert.rejects(saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "completed" }));
+  await assert.rejects(saveExerciseResult(undoQuick));
   const partial = (await getStudentCompletions(students[0].id)).find(item => item.week_number === 2 && item.performed_on === performedOn);
   assert.ok(partial);
   assert.equal(partial.done_count, 1);

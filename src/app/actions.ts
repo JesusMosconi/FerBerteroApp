@@ -35,7 +35,8 @@ export async function saveExerciseResultAction(form: FormData) {
   const studentId = String(form.get("studentId") ?? "");
   await requireClient(Number(studentId));
   const quickComplete = form.get("quickComplete") === "true" && form.get("mode") === "completed";
-  await saveExerciseResult({ quickComplete, studentId, dayId: form.get("dayId"), exerciseId: form.get("exerciseId"), performedOn: form.get("performedOn"), mode: form.get("mode"), setNumber: form.get("setNumber") ?? undefined, weight: form.get("weight"), reps: form.get("reps"), rpe: form.get("rpe") });
+  const undoQuickComplete = quickComplete && form.get("undoQuickComplete") === "true";
+  await saveExerciseResult({ quickComplete, undoQuickComplete, studentId, dayId: form.get("dayId"), exerciseId: form.get("exerciseId"), performedOn: form.get("performedOn"), mode: form.get("mode"), setNumber: form.get("setNumber") ?? undefined, weight: form.get("weight"), reps: form.get("reps"), rpe: form.get("rpe") });
   revalidatePath(`/alumno/${studentId}`);
   revalidatePath("/fer");
   redirect(`/alumno/${studentId}?week=${form.get("week") ?? 1}&day=${form.get("day")}&date=${form.get("performedOn")}${quickComplete ? "" : `&exercise=${form.get("exerciseId")}`}`);

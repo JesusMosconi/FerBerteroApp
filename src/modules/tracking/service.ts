@@ -4,7 +4,7 @@ import { z } from "zod";
 const id = z.coerce.number().int().positive();
 const date = z.iso.date();
 const metrics = z.object({ weight: z.coerce.number().min(0).max(999999.99), reps: z.coerce.number().int().positive().max(1000), rpe: z.coerce.number().min(1).max(10).multipleOf(0.5) });
-const resultInput = z.object({ studentId: id, dayId: id, exerciseId: id, performedOn: date, mode: z.enum(["completed", "representative", "per_set"]), setNumber: z.coerce.number().int().positive().max(100).optional(), weight: z.unknown().optional(), reps: z.unknown().optional(), rpe: z.unknown().optional(), quickComplete: z.boolean().optional() });
+const resultInput = z.object({ studentId: id, dayId: id, exerciseId: id, performedOn: date, mode: z.enum(["completed", "representative", "per_set"]), setNumber: z.coerce.number().int().positive().max(100).optional(), weight: z.unknown().optional(), reps: z.unknown().optional(), rpe: z.unknown().optional(), quickComplete: z.boolean().optional(), undoQuickComplete: z.boolean().optional() });
 
 export async function saveExerciseResult(input: unknown) {
   const data = resultInput.parse(input);
@@ -16,11 +16,29 @@ export async function saveExerciseResult(input: unknown) {
     const owned = await client.query<{ sets: number | null }>("SELECT e.sets FROM assignment_exercises e JOIN assignment_blocks b ON b.id=e.block_id JOIN assignment_days d ON d.id=b.day_id JOIN assignments a ON a.id=d.assignment_id WHERE e.id=$1 AND d.id=$2 AND a.student_id=$3 AND lower(trim(b.name)) <> lower('Activación')", [data.exerciseId, data.dayId, data.studentId]);
     if (!owned.rowCount) throw new Error("Exercise does not belong to this client day");
     if (data.mode === "per_set" && owned.rows[0].sets && data.setNumber! > owned.rows[0].sets) throw new Error("Set number exceeds the prescription");
-    const session = await client.query<{ id: number; finalized_at: Date | null }>("INSERT INTO completions(assignment_day_id,performed_on) VALUES($1,$2) ON CONFLICT(assignment_day_id,performed_on) DO UPDATE SET performed_on=EXCLUDED.performed_on RETURNING id,finalized_at", [data.dayId, data.performedOn]);
+    const undoQuickComplete = data.quickComplete && data.undoQuickComplete && data.mode === "completed";
+    const session = await client.query<{ id: number; finalized_at: Date | null }>(
+      undoQuickComplete
+        ? "SELECT id,finalized_at FROM completions WHERE assignment_day_id=$1 AND performed_on=$2 FOR UPDATE"
+        : "INSERT INTO completions(assignment_day_id,performed_on) VALUES($1,$2) ON CONFLICT(assignment_day_id,performed_on) DO UPDATE SET performed_on=EXCLUDED.performed_on RETURNING id,finalized_at",
+      [data.dayId, data.performedOn],
+    );
+    if (!session.rowCount) {
+      await client.query("COMMIT");
+      return;
+    }
     if (session.rows[0].finalized_at) throw new Error("This day is already finalized");
     if (data.quickComplete && data.mode === "completed") {
       // The shortcut never replaces results, even from a stale page or another tab.
-      await client.query("INSERT INTO exercise_results(completion_id,assignment_exercise_id,mode) VALUES($1,$2,'completed') ON CONFLICT(completion_id,assignment_exercise_id) DO NOTHING", [session.rows[0].id, data.exerciseId]);
+      const change = await client.query(
+        undoQuickComplete
+          ? "DELETE FROM exercise_results WHERE completion_id=$1 AND assignment_exercise_id=$2 AND mode='completed'"
+          : "INSERT INTO exercise_results(completion_id,assignment_exercise_id,mode) VALUES($1,$2,'completed') ON CONFLICT(completion_id,assignment_exercise_id) DO NOTHING",
+        [session.rows[0].id, data.exerciseId],
+      );
+      if (undoQuickComplete && change.rowCount) {
+        await client.query("DELETE FROM completions WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM exercise_results WHERE completion_id=$1)", [session.rows[0].id]);
+      }
       await client.query("COMMIT");
       return;
     }

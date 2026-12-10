@@ -22,9 +22,9 @@ export function RestTimer({ seconds }: { seconds: number }) {
   const time = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
   return <div className="mt-4 rounded-2xl border border-line bg-panel-raised p-3">
     <p className="text-xs font-bold uppercase tracking-wider text-muted">Descanso opcional</p>
-    <div className="mt-2 flex items-center justify-between gap-3">
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
       <span role="timer" className="text-2xl font-black tabular-nums text-ink">{time}</span>
-      <div className="flex gap-2">
+      <div className="flex min-w-0 flex-wrap gap-2">
         <button className="btn btn-secondary min-h-10 text-xs" type="button" onClick={() => { if (running) { setRemainingMs(remainingMilliseconds(deadline.current ?? Date.now(), Date.now())); setRunning(false); } else { deadline.current = Date.now() + remainingMs; setRunning(true); } }} disabled={remaining === 0}>{running ? "Pausar" : "Iniciar"}</button>
         <button className="btn btn-secondary min-h-10 text-xs" type="button" onClick={() => { setRunning(false); deadline.current = null; setRemainingMs(seconds * 1000); }}>Reiniciar</button>
       </div>
