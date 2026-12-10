@@ -28,3 +28,22 @@ a { text-decoration: none; }
 .btn-secondary { border-color: #555; background: #242424; color: #ffffff; }
 .btn-secondary:hover { border-color: #ff6b00; }
 .day-strip { scrollbar-width: thin; scrollbar-color: #ff6b00 #171717; }
+
+.exercise-detail {
+  color-scheme: light;
+  color: #171717;
+  background: #fff;
+  --color-ink: #171717;
+  --color-muted: #52525b;
+  --color-line: #dedee5;
+  --color-panel-raised: #f4f4f5;
+  --color-accent-soft: #a63c00;
+}
+.exercise-detail .field,
+.exercise-detail .btn-secondary { border-color: #b5b5bf; color: #171717; background: #fff; }
+.exercise-detail .btn-secondary:hover { border-color: #a63c00; }
+.exercise-check { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid #ff8a33; border-radius: 50%; color: #ff8a33; font-weight: 900; }
+button.exercise-check { cursor: pointer; }
+button.exercise-check:hover { background: #352317; }
+button.exercise-check:focus-visible { outline: 2px solid #ff8a33; outline-offset: 2px; }
+.exercise-check-done { border-color: #4ade80; color: #052e16; background: #4ade80; }

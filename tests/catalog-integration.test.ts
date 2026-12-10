@@ -94,8 +94,15 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   const performedOn = "2026-12-01";
   await assert.rejects(saveExerciseResult({ studentId: students[1].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "completed" }));
   assert.equal((await pool().query("SELECT 1 FROM completions WHERE assignment_day_id=$1 AND performed_on=$2", [weekTwo.id, performedOn])).rowCount, 0);
-  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "representative", weight: "75", reps: "8", rpe: "8.5" });
+  const quickCompletion = { studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "completed", quickComplete: true };
+  await saveExerciseResult(quickCompletion);
   let logged = await getDayResults(students[0].id, weekTwo.id, performedOn);
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0].mode, "completed");
+  assert.equal(logged[0].weight, null);
+  assert.equal(logged[0].set_number, null);
+  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "representative", weight: "75", reps: "8", rpe: "8.5" });
+  logged = await getDayResults(students[0].id, weekTwo.id, performedOn);
   assert.equal(logged[0].mode, "representative");
   assert.equal(logged[0].rir, "1.5");
   await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", setNumber: "1", weight: "70", reps: "10", rpe: "8" });
@@ -103,6 +110,8 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   logged = await getDayResults(students[0].id, weekTwo.id, performedOn);
   assert.equal(logged.length, 2);
   assert.equal(logged[1].set_rir, "1.0");
+  await saveExerciseResult(quickCompletion);
+  assert.deepEqual(await getDayResults(students[0].id, weekTwo.id, performedOn), logged);
   await assert.rejects(saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", setNumber: "5", weight: "75", reps: "8", rpe: "9" }));
   await pool().query("INSERT INTO assignment_exercises(block_id,position,name) VALUES($1,2,'Unlogged accessory')", [weekTwo.blocks[1].id]);
   assert.equal(await completeDay({ studentId: students[0].id, dayId: weekTwo.id, performedOn }), true);

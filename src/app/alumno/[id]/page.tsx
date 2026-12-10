@@ -58,23 +58,31 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         <div className="mt-5 space-y-4">
           {selected.blocks.map(block => <section key={block.id} className="card mx-auto w-full max-w-xl p-4 sm:p-5">
             <h3 className="text-xs font-bold uppercase tracking-widest text-accent-soft">{block.name}</h3>
-            <ol className="mt-3 divide-y divide-line">{block.exercises.map((exercise, index) => <li key={exercise.id} className="min-w-0 py-3 first:pt-0 last:pb-0">
+            <ol className="mt-3 divide-y divide-line">{block.exercises.map((exercise, index) => {
+              const exerciseResults = results.filter(result => result.exercise_id === exercise.id);
+              const activation = isActivationBlock(block.name);
+              const completed = exerciseResults.length > 0;
+              return <li key={exercise.id} className="min-w-0 py-3 first:pt-0 last:pb-0">
               <div className="flex items-start gap-2"><details className="group min-w-0 flex-1" open={query.exercise === String(exercise.id)}>
                 <summary className="flex cursor-pointer list-none items-start gap-3">
                   <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel-raised text-xs font-bold text-accent">{index + 1}</span>
                   <span className="min-w-0 flex-1"><strong className="block text-sm leading-snug">{exercise.name}</strong><span className="mt-1 block text-xs text-muted">{exercise.sets ? `${exercise.sets} series` : ""}{exercise.sets && exercise.prescription ? " · " : ""}{exercise.prescription}</span></span>
                   <span aria-hidden="true" className="text-accent group-open:rotate-90">→</span>
                 </summary>
-                <div className="mt-4 border-t border-line pt-4">
+                <div className="exercise-detail mt-4 rounded-2xl p-3 sm:p-4">
                   {exercise.video_url && <a href={exercise.video_url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl"><img src={youtubeThumbnailUrl(exercise.video_url) ?? ""} alt={`Video de ${exercise.name}`} className="aspect-video w-full object-cover" /><span className="block bg-panel-raised p-2 text-center text-xs font-semibold text-accent-soft">Ver video en YouTube ↗</span></a>}
                   {exercise.work_type_name && <p className="mt-3 text-xs font-bold uppercase text-accent-soft">{exercise.work_type_name}</p>}
                   {exercise.description && <p className="mt-2 text-sm leading-relaxed text-muted">{exercise.description}</p>}
                   {exercise.instructions && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">{exercise.instructions}</p>}
                   {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-3 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso indicado: ${exercise.weight}`, exercise.rpe && `RPE indicado: ${exercise.rpe}`, exercise.rest && `Descanso: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
-                  {isActivationBlock(block.name) ? <p className="mt-4 text-xs text-muted">Activación · seguí las indicaciones, sin registro individual.</p> : <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} restSeconds={parseRestSeconds(exercise.rest)} results={results.filter(result => result.exercise_id === exercise.id)} finalized={!!selectedSession?.finalized_at} />}
+                  {activation ? <p className="mt-4 text-xs text-muted">Activación · seguí las indicaciones, sin registro individual.</p> : <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} restSeconds={parseRestSeconds(exercise.rest)} results={exerciseResults} finalized={!!selectedSession?.finalized_at} />}
                 </div>
-              </details>{!isActivationBlock(block.name) && !selectedSession?.finalized_at && <form action={saveExerciseResultAction}><input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="exerciseId" value={exercise.id} /><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="performedOn" value={performedOn} /><input type="hidden" name="mode" value="completed" /><button type="submit" aria-label={`Marcar ${exercise.name} como completado sin datos`} className="grid size-9 shrink-0 place-items-center rounded-full border border-accent text-accent" title="Completar sin datos">✓</button></form>}</div>
-            </li>)}</ol>
+              </details>{!activation && (completed ? <span role="img" aria-label={`${exercise.name}: completado`} className="exercise-check exercise-check-done" title="Completado">{"\u2713"}</span> : !selectedSession?.finalized_at && <form action={saveExerciseResultAction} className="shrink-0">
+                <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="exerciseId" value={exercise.id} /><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="performedOn" value={performedOn} /><input type="hidden" name="mode" value="completed" /><input type="hidden" name="quickComplete" value="true" />
+                <button type="submit" aria-label={`Marcar ${exercise.name} como completado sin datos`} className="exercise-check" title="Completar sin datos">{"\u2713"}</button>
+              </form>)}</div>
+            </li>;
+            })}</ol>
           </section>)}
         </div>
 
