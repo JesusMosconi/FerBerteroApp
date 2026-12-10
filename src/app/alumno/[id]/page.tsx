@@ -59,21 +59,21 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           <form method="get" className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><label className="text-xs font-semibold">Fecha realizada<input className="field mt-1" type="date" name="date" defaultValue={performedOn} required /></label><button className="btn btn-secondary text-xs" type="submit">Ver fecha</button></form>
         </section>
 
-        <div className="mt-5 space-y-4">
-          {selected.blocks.map(block => <section key={block.id} className="card mx-auto w-full max-w-xl p-4 sm:p-5">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-accent-soft">{block.name}</h3>
-            <ol className="mt-3 divide-y divide-line">{block.exercises.map((exercise, index) => {
+        <div className="mt-6 space-y-7">
+          {selected.blocks.map(block => <section key={block.id} className="mx-auto w-full min-w-0 max-w-xl">
+            <h3 className="flex items-baseline gap-2 px-1 text-xs font-bold uppercase leading-relaxed tracking-widest text-accent-soft"><span aria-hidden="true" className="size-1.5 shrink-0 self-center rounded-full bg-accent" />{block.name}</h3>
+            <ol className="mt-3 space-y-2.5 sm:space-y-3">{block.exercises.map((exercise, index) => {
               const exerciseResults = results.filter(result => result.exercise_id === exercise.id);
               const activation = isActivationBlock(block.name);
               const completed = exerciseResults.length > 0;
               const canToggle = !activation && !selectedSession?.finalized_at && (!completed || exerciseResults[0].mode === "completed");
               const showCheck = !activation && (canToggle || completed);
-              return <li key={exercise.id} className="min-w-0 py-3 first:pt-0 last:pb-0">
+              return <li key={exercise.id} className="min-w-0">
               <div className="exercise-card"><details className="group min-w-0" open={query.exercise === String(exercise.id)}>
                 <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 ${showCheck ? "pr-13" : ""}`}>
                   <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel-raised text-xs font-bold text-accent exercise-number">{index + 1}</span>
                   <span className="min-w-0 flex-1 wrap-anywhere"><strong className="block text-sm leading-snug">{exercise.name}</strong><span className="mt-1 block text-xs text-muted">{exercise.sets ? `${exercise.sets} series` : ""}{exercise.sets && exercise.prescription ? " · " : ""}{exercise.prescription}</span></span>
-                  <span aria-hidden="true" className="exercise-chevron text-accent group-open:rotate-90">→</span>
+                  <svg aria-hidden="true" className="exercise-chevron size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
                 </summary>
                 <div className="exercise-detail mt-3 w-full min-w-0">
                   {exercise.video_url && <a href={exercise.video_url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl"><img src={youtubeThumbnailUrl(exercise.video_url) ?? ""} alt={`Video de ${exercise.name}`} className="aspect-video w-full object-cover" /><span className="block bg-panel-raised p-2 text-center text-xs font-semibold text-accent-soft">Ver video en YouTube ↗</span></a>}

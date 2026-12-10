@@ -29,13 +29,21 @@ a { text-decoration: none; }
 .btn-secondary:hover { border-color: #ff6b00; }
 .day-strip { scrollbar-width: thin; scrollbar-color: #ff6b00 #171717; }
 
-.exercise-card { position: relative; min-width: 0; }
-.exercise-card-check { position: absolute; inset: 0 0 auto auto; }
-.exercise-card:has(> details[open]) {
-  --exercise-inset: clamp(.65rem, 3vw, 1rem);
-  color-scheme: light;
+.exercise-card {
+  --exercise-inset: clamp(.7rem, 3vw, 1rem);
+  position: relative;
+  min-width: 0;
+  border: 1px solid #363636;
   border-radius: 1.35rem;
   padding: var(--exercise-inset);
+  background: #171717;
+}
+.exercise-card-check { position: absolute; inset: var(--exercise-inset) var(--exercise-inset) auto auto; }
+.exercise-chevron { color: #fff; }
+details[open] .exercise-chevron { transform: rotate(180deg); }
+.exercise-card:has(> details[open]) {
+  color-scheme: light;
+  border-color: #fff;
   color: #171717;
   background: #fff;
   --color-ink: #171717;
@@ -45,7 +53,6 @@ a { text-decoration: none; }
   --color-accent-soft: #a63c00;
 }
 .exercise-detail { overflow-wrap: anywhere; }
-.exercise-card:has(> details[open]) .exercise-card-check { inset: var(--exercise-inset) var(--exercise-inset) auto auto; }
 .exercise-card:has(> details[open]) .exercise-number { color: #171717; background: #ff6b00; }
 .exercise-card:has(> details[open]) .exercise-chevron { color: #171717; }
 .exercise-card:has(> details[open]) .exercise-check:not(.exercise-check-done) { border-color: #c5c5cf; color: #52525b; background: #f4f4f5; }
