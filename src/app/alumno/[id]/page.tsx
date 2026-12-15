@@ -52,11 +52,12 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         <nav aria-label="Días de entrenamiento" className="day-strip mt-6 flex max-w-full gap-2 overflow-x-auto pb-2">
           {days.map(day => <Link key={day.id} href={`/alumno/${student.id}?week=${week}&day=${day.weekday}`} className={`btn shrink-0 text-sm ${selected.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[day.weekday]}</Link>)}
         </nav>
-        <section className="mt-3 border-l-4 border-accent bg-panel px-4 py-4 sm:px-5">
-          <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Semana {week} · {weekdayNames[selected.weekday]} · día planificado</p>
-          <h2 className="mt-2 text-xl font-bold">{selected.title}</h2>
-          <p className="mt-2 text-xs leading-relaxed text-muted">Si entrenás otro día, la fecha real queda registrada por separado.</p>
-          <form method="get" className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><label className="text-xs font-semibold">Fecha realizada<input className="field mt-1" type="date" name="date" defaultValue={performedOn} required /></label><button className="btn btn-secondary text-xs" type="submit">Ver fecha</button></form>
+        <section className="training-day-hero mt-4 p-5 sm:p-6">
+          <p className="text-xs font-black uppercase tracking-wider">Semana {week} · {weekdayNames[selected.weekday]} · día planificado</p>
+          <h2 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">{selected.title}</h2>
+          <p className="mt-1 text-sm font-semibold">{assignment?.template_name}</p>
+          <form method="get" className="mt-5 flex flex-wrap items-end gap-2"><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><label className="text-xs font-bold">Fecha realizada<input className="field training-day-date mt-1" type="date" name="date" defaultValue={performedOn} required /></label><button className="btn training-day-button text-xs" type="submit">Ver fecha</button></form>
+          <p className="mt-2 text-xs">Si entrenás otro día, la fecha real queda registrada por separado.</p>
         </section>
 
         <div className="mt-6 space-y-7">
@@ -71,8 +72,8 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
               return <li key={exercise.id} className="min-w-0">
               <div className="exercise-card"><details className="group min-w-0" open={query.exercise === String(exercise.id)}>
                 <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 ${showCheck ? "pr-13" : ""}`}>
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel-raised text-xs font-bold text-accent exercise-number">{index + 1}</span>
-                  <span className="min-w-0 flex-1 wrap-anywhere"><strong className="block text-sm leading-snug">{exercise.name}</strong><span className="mt-1 block text-xs text-muted">{exercise.sets ? `${exercise.sets} series` : ""}{exercise.sets && exercise.prescription ? " · " : ""}{exercise.prescription}</span></span>
+                  <span className="exercise-number grid size-10 shrink-0 place-items-center rounded-full text-sm font-black">{index + 1}</span>
+                  <span className="min-w-0 flex-1 wrap-anywhere"><strong className="block text-sm font-black leading-snug">{exercise.name}</strong><span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-muted">{exercise.sets && exercise.prescription ? <span>{exercise.sets} × {exercise.prescription}</span> : <span>{exercise.sets ? `${exercise.sets} series` : exercise.prescription}</span>}{exercise.rest && <span>◷ {exercise.rest}</span>}</span></span>
                   <svg aria-hidden="true" className="exercise-chevron size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
                 </summary>
                 <div className="exercise-detail mt-3 w-full min-w-0">

@@ -20,8 +20,8 @@ export function RestTimer({ seconds }: { seconds: number }) {
 
   const remaining = Math.ceil(remainingMs / 1000);
   const time = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
-  return <div className="mt-4 rounded-2xl border border-line bg-panel-raised p-3">
-    <p className="text-xs font-bold uppercase tracking-wider text-muted">Descanso opcional</p>
+  return <div className="mt-4 rounded-2xl border-2 border-orange-500 bg-panel-raised p-3">
+    <p className="text-xs font-black uppercase tracking-wider text-ink">Temporizador de descanso</p>
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
       <span role="timer" className="text-2xl font-black tabular-nums text-ink">{time}</span>
       <div className="flex min-w-0 flex-wrap gap-2">
