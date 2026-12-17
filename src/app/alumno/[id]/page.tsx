@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { completeDayAction, saveExerciseResultAction } from "@/app/actions";
 import { BrandHeader } from "@/components/brand-header";
-import { getStudent } from "@/modules/students/repository";
+import { getStudent, getStudentGoal } from "@/modules/students/repository";
+import { getEffectiveGoalDefinition } from "@/modules/goals/service";
 import { getStudentAssignment } from "@/modules/assignments/service";
 import { getAssignmentDays, weekInput, weekdayNames } from "@/modules/routines/repository";
 import { getDayResults, getStudentCompletions } from "@/modules/tracking/service";
@@ -25,6 +26,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   const week = weekInput.safeParse(query.week).success ? weekInput.parse(query.week) : 1;
   const student = await getStudent(Number(id));
   if (!student) notFound();
+  const goal = await getStudentGoal(student.id);
   const assignment = await getStudentAssignment(student.id);
   const days = assignment ? await getAssignmentDays(assignment.id, week) : [];
   const today = new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Buenos_Aires", weekday: "long" }).format(new Date());
@@ -42,6 +44,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
       <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Hola, {student.name}</p>
       <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Tu entrenamiento</h1>
       <p className="mt-3 text-sm text-muted">{assignment?.template_name ?? "Tu rutina aparecerá cuando Fer la asigne."}</p>
+      {goal && <section className="card mt-4 p-4" aria-label="Tu objetivo"><p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Tu objetivo</p><h2 className="mt-1 text-lg font-black">{goal.goal_name}</h2><p className="mt-2 text-sm leading-relaxed text-muted">{getEffectiveGoalDefinition(goal)}</p></section>}
       <nav className="mt-4 flex gap-4 text-xs font-semibold text-accent-soft"><a href="/change-password">Cambiar contraseña</a><form action={logoutAction}><button type="submit">Cerrar sesión</button></form></nav>
       <Link href={`/alumno/${student.id}/progreso`} className="btn btn-secondary mt-4 text-sm">Ver mi progreso</Link>
 
@@ -61,8 +64,8 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         </section>
 
         <div className="mt-6 space-y-7">
-          {selected.blocks.map(block => <section key={block.id} className="mx-auto w-full min-w-0 max-w-xl">
-            <h3 className="flex items-baseline gap-2 px-1 text-xs font-bold uppercase leading-relaxed tracking-widest text-accent-soft"><span aria-hidden="true" className="size-1.5 shrink-0 self-center rounded-full bg-accent" />{block.name}</h3>
+          {selected.blocks.map((block, blockIndex) => { const blockLetter = String.fromCharCode(65 + blockIndex); return <section key={block.id} className="mx-auto w-full min-w-0 max-w-xl">
+            <h3 className="flex items-baseline gap-2 px-1 text-xs font-bold uppercase leading-relaxed tracking-widest text-accent-soft"><span aria-hidden="true" className="size-1.5 shrink-0 self-center rounded-full bg-accent" />BLOQUE {blockLetter} — {block.name}</h3>
             <ol className="mt-3 space-y-2.5 sm:space-y-3">{block.exercises.map((exercise, index) => {
               const exerciseResults = results.filter(result => result.exercise_id === exercise.id);
               const activation = isActivationBlock(block.name);
@@ -72,8 +75,8 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
               return <li key={exercise.id} className="min-w-0">
               <div className="exercise-card"><details className="group min-w-0" open={query.exercise === String(exercise.id)}>
                 <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 ${showCheck ? "pr-13" : ""}`}>
-                  <span className="exercise-number grid size-10 shrink-0 place-items-center rounded-full text-sm font-black">{index + 1}</span>
-                  <span className="min-w-0 flex-1 wrap-anywhere"><strong className="block text-sm font-black leading-snug">{exercise.name}</strong><span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-muted">{exercise.sets && exercise.prescription ? <span>{exercise.sets} × {exercise.prescription}</span> : <span>{exercise.sets ? `${exercise.sets} series` : exercise.prescription}</span>}{exercise.rest && <span>◷ {exercise.rest}</span>}</span></span>
+                  <span className="exercise-number grid size-10 shrink-0 place-items-center rounded-full text-xs font-black">{blockLetter}{index + 1}</span>
+                  <span className="min-w-0 flex-1 wrap-anywhere"><strong className="block text-sm font-black leading-snug">{exercise.name}</strong><span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-muted">{exercise.sets && exercise.prescription ? <span>{exercise.sets} × {exercise.prescription}</span> : <span>{exercise.sets ? `${exercise.sets} series` : exercise.prescription}</span>}{exercise.rest && <span>◷ {exercise.rest}</span>}</span>{exercise.technique_name && <span className="mt-1 block text-xs font-bold text-accent-soft">{exercise.technique_name}{exercise.partner_exercise_id ? ` · con ${blockLetter}${block.exercises.findIndex(item => item.id === exercise.partner_exercise_id) + 1}` : ""}</span>}</span>
                   <svg aria-hidden="true" className="exercise-chevron size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
                 </summary>
                 <div className="exercise-detail mt-3 w-full min-w-0">
@@ -81,6 +84,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                   {exercise.work_type_name && <p className="mt-3 text-xs font-bold uppercase text-accent-soft">{exercise.work_type_name}</p>}
                   {exercise.description && <p className="mt-2 text-sm leading-relaxed text-muted">{exercise.description}</p>}
                   {exercise.instructions && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">{exercise.instructions}</p>}
+                  {exercise.technique_name && <details className="mt-3 rounded-xl border border-line bg-panel-raised p-3 text-sm"><summary className="cursor-pointer font-bold text-accent-soft">{exercise.technique_name}</summary><div className="mt-3 space-y-2 text-xs leading-relaxed"><p><strong>Simple:</strong> {exercise.technique_simple}</p><p><strong>Técnico:</strong> {exercise.technique_technical}</p><p><strong>Ejemplo:</strong> {exercise.technique_example}</p>{exercise.partner_exercise_name && <p><strong>Ejercicio asociado:</strong> {exercise.partner_exercise_name}</p>}</div></details>}
                   {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-3 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso indicado: ${exercise.weight}`, exercise.rpe && `RPE indicado: ${exercise.rpe}`, exercise.rest && `Descanso: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
                   {activation ? <p className="mt-4 text-xs text-muted">Activación · seguí las indicaciones, sin registro individual.</p> : <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} restSeconds={parseRestSeconds(exercise.rest)} results={exerciseResults} finalized={!!selectedSession?.finalized_at} />}
                 </div>
@@ -92,7 +96,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
               </div>}</div>
             </li>;
             })}</ol>
-          </section>)}
+          </section>; })}
         </div>
 
         {selectedSession?.finalized_at ? <section className="card mx-auto mt-6 w-full max-w-xl p-4 text-center"><strong className="text-accent-soft">Día finalizado</strong><p className="mt-2 text-xs text-muted">{selectedSession.done_count} de {selectedSession.total_count} ejercicios registrados · podés consultar el entrenamiento, pero no editarlo.</p></section> : <form action={completeDayAction} className="mx-auto mt-6 w-full max-w-xl">

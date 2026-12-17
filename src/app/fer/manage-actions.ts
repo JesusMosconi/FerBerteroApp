@@ -5,9 +5,11 @@ import { redirect } from "next/navigation";
 import { requireCoach } from "@/modules/auth/session";
 import { createCatalogExercise, updateCatalogExercise, archiveCatalogExercise } from "@/modules/exercises/service";
 import { createTemplate, renameTemplate, addTemplateDay, renameTemplateDay, removeTemplateDay, addTemplateBlock, renameTemplateBlock, removeTemplateBlock, addTemplateExercise, updateTemplateExercise, removeTemplateExercise } from "@/modules/routines/service";
+import { createTechnique, updateTechnique } from "@/modules/techniques/service";
 
 const catalogPath = "/fer/ejercicios";
 const templatePath = "/fer/plantillas";
+const techniquePath = "/fer/tecnicas";
 const value = (form: FormData, key: string) => String(form.get(key) ?? "");
 const templateUrl = (form: FormData) => `${templatePath}?template=${encodeURIComponent(value(form, "templateId"))}&day=${encodeURIComponent(value(form, "weekday"))}`;
 
@@ -132,4 +134,20 @@ export async function removeTemplateExerciseAction(form: FormData) {
   catch { redirect(`${url}&error=save`); }
   revalidatePath(templatePath);
   redirect(url);
+}
+
+export async function createTechniqueAction(form: FormData) {
+  await requireCoach();
+  try { await createTechnique(Object.fromEntries(form)); }
+  catch { redirect(`${techniquePath}?error=save`); }
+  revalidatePath(techniquePath);
+  redirect(techniquePath);
+}
+
+export async function updateTechniqueAction(form: FormData) {
+  await requireCoach();
+  try { await updateTechnique(Object.fromEntries(form)); }
+  catch { redirect(`${techniquePath}?error=save`); }
+  revalidatePath(techniquePath);
+  redirect(techniquePath);
 }

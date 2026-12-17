@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { assignAction, updateExerciseAction } from "@/app/actions";
 import { BrandHeader } from "@/components/brand-header";
-import { listStudents } from "@/modules/students/repository";
+import { getStudentGoal, listStudents } from "@/modules/students/repository";
 import { getStudentAssignment } from "@/modules/assignments/service";
 import { getAssignmentDays, listAssignableTemplates, weekInput, weekdayNames } from "@/modules/routines/repository";
 import { getStudentCompletions } from "@/modules/tracking/service";
 import { requireCoach } from "@/modules/auth/session";
 import { logoutAction } from "@/app/auth-actions";
+import { listTechniques } from "@/modules/techniques/service";
+import { assignStudentGoalAction } from "@/app/fer/goal-actions";
+import { getEffectiveGoalDefinition, listGoals } from "@/modules/goals/service";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +18,15 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
   const params = await searchParams;
   const week = weekInput.safeParse(params.week).success ? weekInput.parse(params.week) : 1;
   const students = await listStudents();
+  const goals = await listGoals();
   const templates = await listAssignableTemplates();
+  const techniques = await listTechniques();
   const chosen = students.find(student => student.id === Number(params.student)) ?? students[0];
   const assignment = chosen ? await getStudentAssignment(chosen.id) : null;
   const days = assignment ? await getAssignmentDays(assignment.id, week) : [];
   const day = days.find(item => item.weekday === Number(params.day)) ?? days[0];
   const completions = chosen ? await getStudentCompletions(chosen.id) : [];
+  const studentGoal = chosen ? await getStudentGoal(chosen.id) : null;
 
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
     <BrandHeader view="Fer" />
@@ -28,7 +34,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
       <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Panel del entrenador</p>
       <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Rutinas y seguimiento</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">Asigná una plantilla y adaptá la copia de cada alumno.</p>
-      <nav className="mt-4 flex flex-wrap gap-2" aria-label="Herramientas de Fer"><Link className="btn btn-secondary text-sm" href="/fer/ejercicios">Biblioteca de ejercicios</Link><Link className="btn btn-secondary text-sm" href="/fer/plantillas">Editar plantillas</Link><Link className="btn btn-secondary text-sm" href="/fer/clientes">Clientes</Link><Link className="btn btn-secondary text-sm" href="/change-password">Contraseña</Link><form action={logoutAction}><button className="btn btn-secondary text-sm" type="submit">Salir</button></form></nav>
+      <nav className="mt-4 flex flex-wrap gap-2" aria-label="Herramientas de Fer"><Link className="btn btn-secondary text-sm" href="/fer/ejercicios">Biblioteca de ejercicios</Link><Link className="btn btn-secondary text-sm" href="/fer/plantillas">Editar plantillas</Link><Link className="btn btn-secondary text-sm" href="/fer/tecnicas">Técnicas</Link><Link className="btn btn-secondary text-sm" href="/fer/clientes">Clientes</Link><Link className="btn btn-secondary text-sm" href="/change-password">Contraseña</Link><form action={logoutAction}><button className="btn btn-secondary text-sm" type="submit">Salir</button></form></nav>
 
       <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-7">
         <aside className="card h-fit p-4">
@@ -44,6 +50,19 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
             <section className="card p-4 sm:p-5">
               <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Alumno seleccionado</p>
               <h2 className="mt-1 text-xl font-bold">{chosen.name}</h2>
+              <form action={assignStudentGoalAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:max-w-lg">
+                <input type="hidden" name="studentId" value={chosen.id} />
+                <label className="text-sm font-semibold" htmlFor="goalId">Objetivo</label>
+                <select id="goalId" name="goalId" className="field" defaultValue={goals.some(goal => goal.id === studentGoal?.goal_id) ? studentGoal!.goal_id : ""} required>
+                  <option value="" disabled>Seleccioná un objetivo</option>
+                  {goals.map(goal => <option key={goal.id} value={goal.id}>{goal.name}</option>)}
+                </select>
+                <details className="rounded-lg border border-line p-3 text-sm"><summary className="cursor-pointer font-semibold text-accent-soft">Ver definiciones de objetivos</summary><ul className="mt-3 space-y-2 text-muted">{goals.map(goal => <li key={goal.id}><strong className="text-ink">{goal.name}:</strong> {goal.default_definition}</li>)}</ul></details>
+                <label className="text-sm font-semibold" htmlFor="definitionOverride">Definición personalizada (opcional)</label>
+                <textarea id="definitionOverride" name="definitionOverride" className="field" maxLength={1000} defaultValue={studentGoal?.definition_override ?? ""} placeholder="Dejá vacío para usar la definición predeterminada" />
+                <button className="btn btn-primary w-full" type="submit">Guardar objetivo</button>
+                {studentGoal && <p className="text-sm text-muted"><strong>{studentGoal.goal_name}:</strong> {getEffectiveGoalDefinition(studentGoal)}</p>}
+              </form>
               {assignment ? <><p className="mt-2 text-sm text-muted">{assignment.template_name} · copia editable independiente</p><Link href={`/fer/progreso?student=${chosen.id}`} className="btn btn-secondary mt-3 text-sm">Ver progreso</Link></> : templates.length ?
                 <form action={assignAction} className="mt-5 grid gap-3 sm:max-w-sm">
                   <input type="hidden" name="studentId" value={chosen.id} />
@@ -78,6 +97,8 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
                       <label className="min-w-0 text-sm md:col-span-2">Descripción<textarea className="field mt-1" name="description" defaultValue={exercise.description ?? ""} /></label>
                       <label className="min-w-0 text-sm md:col-span-2">Instrucciones<textarea className="field mt-1" name="instructions" defaultValue={exercise.instructions ?? ""} /></label>
                       <label className="min-w-0 text-sm md:col-span-2">Comentarios<textarea className="field mt-1" name="comments" defaultValue={exercise.comments ?? ""} /></label>
+                      <label className="min-w-0 text-sm">Técnica<select className="field mt-1" name="techniqueId" defaultValue={exercise.technique_id ?? ""}><option value="">Sin técnica</option>{techniques.map(technique => <option key={technique.id} value={technique.id}>{technique.name}</option>)}</select></label>
+                      <label className="min-w-0 text-sm">Ejercicio asociado<select className="field mt-1" name="partnerExerciseId" defaultValue={exercise.partner_exercise_id ?? ""}><option value="">Sin asociación</option>{block.exercises.filter(other => other.id !== exercise.id).map(other => <option key={other.id} value={other.id}>{other.name}</option>)}</select></label>
                       <button className="btn btn-primary w-full md:col-span-2" type="submit">Guardar cambios</button>
                     </form>
                   </details>)}</div>
