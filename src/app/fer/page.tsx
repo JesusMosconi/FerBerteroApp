@@ -2,7 +2,7 @@ import Link from "next/link";
 import { assignAction, updateExerciseAction } from "@/app/actions";
 import { BrandHeader } from "@/components/brand-header";
 import { getStudentGoal, listStudents } from "@/modules/students/repository";
-import { clientInitials, pageClients } from "@/modules/students/dashboard";
+import { CoachClientList } from "@/components/coach-client-list";
 import { getStudentAssignment } from "@/modules/assignments/service";
 import { getAssignmentDays, listAssignableTemplates, weekInput, weekdayNames } from "@/modules/routines/repository";
 import { getCoachAdherence, getStudentCompletions } from "@/modules/tracking/service";
@@ -21,19 +21,17 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
   const week = weekInput.safeParse(params.week).success ? weekInput.parse(params.week) : 1;
   const students = await listStudents();
   const adherence = await getCoachAdherence();
-  const clientPage = pageClients(students, params.q ?? "", Number(params.page ?? 1));
-  const adherenceByStudent = new Map(adherence.map(item => [item.student_id, item]));
   const goals = await listGoals();
   const templates = await listAssignableTemplates();
   const techniques = await listTechniques();
-  const chosen = students.find(student => student.id === Number(params.student)) ?? clientPage.items[0] ?? (!params.q ? students[0] : undefined);
+  const chosen = students.find(student => student.id === Number(params.student)) ?? students[0];
   const assignment = chosen ? await getStudentAssignment(chosen.id) : null;
   const days = assignment ? await getAssignmentDays(assignment.id, week) : [];
   const day = days.find(item => item.weekday === Number(params.day)) ?? days[0];
   const completions = chosen ? await getStudentCompletions(chosen.id) : [];
   const studentGoal = chosen ? await getStudentGoal(chosen.id) : null;
 
-  return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
+  return <main className="admin-workspace mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
     <BrandHeader view="Fer" />
     <div className="mx-auto max-w-4xl">
       <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Panel del entrenador</p>
@@ -41,24 +39,12 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
       <p className="mt-3 text-sm leading-relaxed text-muted">Asigná una plantilla y adaptá la copia de cada alumno.</p>
       <nav className="mt-4 flex flex-wrap gap-2" aria-label="Herramientas de Fer"><Link className="btn btn-secondary text-sm" href="/fer/ejercicios">Biblioteca de ejercicios</Link><Link className="btn btn-secondary text-sm" href="/fer/plantillas">Editar plantillas</Link><Link className="btn btn-secondary text-sm" href="/fer/tecnicas">Técnicas</Link><Link className="btn btn-secondary text-sm" href="/fer/clientes">Clientes</Link><Link className="btn btn-secondary text-sm" href="/change-password">Contraseña</Link><form action={logoutAction}><button className="btn btn-secondary text-sm" type="submit">Salir</button></form></nav>
 
-      <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-7">
-        <aside className="space-y-4">
-          <section className="coach-client-list rounded-3xl p-4">
-            <h2 className="text-sm font-black">Clientes — {students.length}</h2>
-            <form method="get" className="mt-3"><label className="sr-only" htmlFor="client-search">Buscar cliente</label><input id="client-search" name="q" type="search" defaultValue={params.q ?? ""} placeholder="Buscar cliente…" className="coach-search w-full" /></form>
-            <nav className="mt-3 space-y-2" aria-label="Elegir alumno">{clientPage.items.map(student => {
-              const item = adherenceByStudent.get(student.id);
-              const percent = item?.planned_days ? Math.round(100 * item.closed_days / item.planned_days) : 0;
-              return <Link key={student.id} href={`/fer?student=${student.id}${params.q ? `&q=${encodeURIComponent(params.q)}` : ""}&page=${clientPage.page}`} className={`coach-client flex items-center gap-3 ${chosen?.id === student.id && params.edit !== "1" ? "coach-client-selected" : ""}`}><span aria-hidden="true" className="coach-avatar">{clientInitials(student.name)}</span><span className="min-w-0"><strong className="block truncate text-sm">{student.name}</strong><small className="text-xs">{item?.planned_days ? `${percent}% adherencia del mesociclo` : "Sin rutina asignada"}</small></span></Link>;
-            })}</nav>
-            {!clientPage.total && <p className="mt-3 text-sm text-gray-600">No se encontraron clientes.</p>}
-            {clientPage.pages > 1 && <nav className="mt-4 flex items-center justify-between gap-2 text-xs" aria-label="Páginas de clientes"><Link aria-disabled={clientPage.page === 1} className={clientPage.page === 1 ? "pointer-events-none opacity-40" : ""} href={`/fer?q=${encodeURIComponent(params.q ?? "")}&page=${clientPage.page - 1}`}>← Anterior</Link><span>{clientPage.page} de {clientPage.pages}</span><Link aria-disabled={clientPage.page === clientPage.pages} className={clientPage.page === clientPage.pages ? "pointer-events-none opacity-40" : ""} href={`/fer?q=${encodeURIComponent(params.q ?? "")}&page=${clientPage.page + 1}`}>Siguiente →</Link></nav>}
-          </section>
-          <section className="card p-4"><h2 className="text-xs font-black uppercase tracking-wider text-muted">Resumen — Adherencia</h2><ul className="mt-3 space-y-2">{clientPage.items.map(student => { const item = adherenceByStudent.get(student.id); const percent = item?.planned_days ? Math.round(100 * item.closed_days / item.planned_days) : 0; return <li key={student.id} className="grid grid-cols-[minmax(0,1fr)_4rem_2rem] items-center gap-2 text-xs"><span className="truncate">{student.name}</span><span className="h-1.5 rounded-full bg-gray-700"><span className="block h-full rounded-full bg-orange-500" style={{ width: `${percent}%` }} /></span><strong>{percent}%</strong></li>; })}</ul><p className="mt-3 text-[11px] text-muted">Clientes de esta página · días finalizados / días planificados del mesociclo.</p></section>
-        </aside>
+      <div className={`mt-7 grid min-w-0 gap-5 ${params.edit === "1" ? "" : "lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-7"}`}>
+        {params.edit !== "1" && <CoachClientList clients={students} adherence={adherence} selectedId={chosen?.id} initialQuery={params.q ?? ""} />}
 
-        <div className="min-w-0 space-y-4 lg:max-w-2xl">
+        <div className={`min-w-0 space-y-4 ${params.edit === "1" ? "" : "lg:max-w-2xl"}`}>
           {chosen && (params.edit === "1" ? <>
+            <Link href={`/fer?student=${chosen.id}`} className="inline-block text-sm font-bold text-accent-soft">← Volver al resumen de {chosen.name}</Link>
             <section className="card p-4 sm:p-5">
               <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Alumno seleccionado</p>
               <h2 className="mt-1 text-xl font-bold">{chosen.name}</h2>

@@ -15,7 +15,7 @@ const techniqueIcons: Record<string, string> = {
 export default async function TechniquesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requireCoach();
   const [techniques, params] = await Promise.all([listTechniques(), searchParams]);
-  return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
+  return <main className="admin-workspace mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
     <BrandHeader view="Fer" />
     <div className="mx-auto max-w-4xl">
       <Link href="/fer" className="text-sm font-bold text-accent-soft">← Volver al panel</Link>
