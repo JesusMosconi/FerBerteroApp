@@ -6,6 +6,12 @@ import { createTechniqueAction } from "@/app/fer/manage-actions";
 
 export const dynamic = "force-dynamic";
 
+const techniqueIcons: Record<string, string> = {
+  "Isométricos": "⏸️", "Tempo 3-1-1": "⏱️", "Serie extendida": "💪", "Superserie agonista/antagonista": "⚡",
+  "Rest-Pause": "🔁", Dropset: "⬇️", "Cluster sets": "🧩", "Contrast Training": "🚀",
+  "Excéntricas sobrecargadas": "🏋️", "Circuito metabólico": "🔄", "Descarga activa": "🌿",
+};
+
 export default async function TechniquesPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requireCoach();
   const [techniques, params] = await Promise.all([listTechniques(), searchParams]);
@@ -17,11 +23,18 @@ export default async function TechniquesPage({ searchParams }: { searchParams: P
       <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Técnicas</h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Consulta explicaciones breves y agrega técnicas propias. Las técnicas emparejadas requieren dos ejercicios del mismo bloque.</p>
       {params.error && <p role="alert" className="mt-4 rounded-lg border border-accent p-3 text-sm text-accent-soft">No se pudo guardar. Revisá que los campos sean válidos.</p>}
-      <section className="mt-6 grid gap-3 sm:grid-cols-2">{techniques.map(technique => <article key={technique.id} className="card p-4">
-        <h2 className="font-black">{technique.name}{technique.pair_required && <span className="ml-2 text-xs font-semibold text-accent-soft">· requiere pareja</span>}</h2>
-        <p className="mt-2 text-sm text-muted">{technique.simple}</p>
-        <details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold text-accent-soft">Ver definición y ejemplo</summary><p className="mt-2 leading-relaxed text-muted">{technique.technical}</p><p className="mt-2 text-muted"><strong className="text-foreground">Ejemplo:</strong> {technique.example}</p></details>
-      </article>)}</section>
+      <section className="mt-6 grid gap-3 sm:grid-cols-2">{techniques.map(technique => <details key={technique.id} className="technique-card card group p-4">
+        <summary className="flex cursor-pointer list-none items-start gap-3 [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className="technique-icon">{techniqueIcons[technique.name] ?? "💡"}</span>
+          <span className="min-w-0 flex-1"><strong className="block text-sm font-black uppercase">{technique.name}</strong><span className="mt-1 block text-xs leading-relaxed text-muted">{technique.simple}</span>{technique.pair_required && <span className="mt-1 block text-xs font-semibold text-accent-soft">Requiere pareja</span>}</span>
+          <span aria-hidden="true" className="text-muted group-open:rotate-180">⌄</span>
+        </summary>
+        <div className="technique-definition mt-4 space-y-3 rounded-2xl p-4 text-sm">
+          <div><strong className="technique-label">Simple</strong><p className="mt-1">{technique.simple}</p></div>
+          <div className="border-t border-gray-200 pt-3"><strong className="technique-label technique-label-orange">Técnico</strong><p className="mt-1">{technique.technical}</p></div>
+          <div className="border-t border-gray-200 pt-3"><strong className="technique-label">Ejemplo</strong><p className="mt-1">{technique.example}</p></div>
+        </div>
+      </details>)}</section>
       <details className="card mt-6 p-4"><summary className="cursor-pointer font-bold text-accent-soft">Agregar técnica</summary><form action={createTechniqueAction} className="mt-4 grid gap-3">
         <label className="text-sm">Nombre<input className="field mt-1" name="name" required maxLength={100} /></label>
         <label className="text-sm">Explicación breve<textarea className="field mt-1" name="simple" required maxLength={180} /></label>

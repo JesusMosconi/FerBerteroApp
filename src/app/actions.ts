@@ -11,7 +11,7 @@ export async function assignAction(form:FormData) {
   const studentId = String(form.get("studentId") ?? "");
   await assignTemplate({studentId,templateId:form.get("templateId")});
   revalidatePath("/fer");
-  redirect(`/fer?student=${studentId}`);
+  redirect(`/fer?student=${studentId}&edit=1`);
 }
 
 export async function updateExerciseAction(form:FormData) {
@@ -19,7 +19,7 @@ export async function updateExerciseAction(form:FormData) {
   const studentId = String(form.get("studentId") ?? "");
   await updateExercise(Object.fromEntries(form));
   revalidatePath("/fer");
-  redirect(`/fer?student=${studentId}&week=${form.get("week") ?? 1}&day=${form.get("day")}`);
+  redirect(`/fer?student=${studentId}&edit=1&week=${form.get("week") ?? 1}&day=${form.get("day")}`);
 }
 
 export async function completeDayAction(form:FormData) {
@@ -36,7 +36,7 @@ export async function saveExerciseResultAction(form: FormData) {
   await requireClient(Number(studentId));
   const quickComplete = form.get("quickComplete") === "true" && form.get("mode") === "completed";
   const undoQuickComplete = quickComplete && form.get("undoQuickComplete") === "true";
-  await saveExerciseResult({ quickComplete, undoQuickComplete, studentId, dayId: form.get("dayId"), exerciseId: form.get("exerciseId"), performedOn: form.get("performedOn"), mode: form.get("mode"), setNumber: form.get("setNumber") ?? undefined, weight: form.get("weight"), reps: form.get("reps"), rpe: form.get("rpe") });
+  await saveExerciseResult({ quickComplete, undoQuickComplete, studentId, dayId: form.get("dayId"), exerciseId: form.get("exerciseId"), performedOn: form.get("performedOn"), mode: form.get("mode"), weight: form.get("weight"), reps: form.get("reps"), rpe: form.get("rpe") });
   revalidatePath(`/alumno/${studentId}`);
   revalidatePath("/fer");
   redirect(`/alumno/${studentId}?week=${form.get("week") ?? 1}&day=${form.get("day")}&date=${form.get("performedOn")}${quickComplete ? "" : `&exercise=${form.get("exerciseId")}`}`);

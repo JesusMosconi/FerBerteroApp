@@ -1,4 +1,5 @@
-export function suggestedSetNumber(recorded: number[], prescribed: number | null): number {
+export function suggestedSetNumber(recorded: number[], prescribed: number | null): number | null {
   const limit = prescribed ?? 100;
-  return Math.min(Math.max(0, ...recorded) + 1, limit);
+  const next = Math.max(0, ...recorded) + 1;
+  return next > limit ? null : next;
 }

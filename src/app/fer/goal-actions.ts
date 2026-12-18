@@ -8,7 +8,7 @@ import { assignStudentGoal } from "@/modules/goals/service";
 export async function assignStudentGoalAction(form: FormData) {
   await requireCoach();
   const studentId = String(form.get("studentId") ?? "");
-  const destination = `/fer?student=${encodeURIComponent(studentId)}`;
+  const destination = `/fer?student=${encodeURIComponent(studentId)}&edit=1`;
   try {
     await assignStudentGoal({ studentId, goalId: form.get("goalId"), definitionOverride: form.get("definitionOverride") ?? "" });
   } catch {
