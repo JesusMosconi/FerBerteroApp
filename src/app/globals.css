@@ -77,6 +77,7 @@ a { text-decoration: none; }
 .technique-label-orange { background: #ff6b00; color: #111; }
 .admin-workspace .card:not(.technique-card) { color-scheme: light; border-color: #e4e4e7; background: #fff; color: #171717; --color-ink: #171717; --color-muted: #52525b; --color-line: #dedee5; --color-panel: #fff; --color-panel-raised: #f4f4f5; --color-accent-soft: #a63c00; }
 .admin-workspace .card:not(.technique-card) .field { border-color: #c7c7d0; background: #f4f4f5; color: #171717; }
+.admin-workspace .card:not(.technique-card) .exercise-card { color-scheme: dark; color: #fff; --color-ink: #fff; --color-muted: #b9b9b9; --color-line: #555; --color-accent-soft: #ff8a33; }
 .admin-workspace .card:not(.technique-card) .btn-secondary { border-color: #b5b5bf; background: #fff; color: #171717; }
 .admin-workspace .card:not(.technique-card) .btn-secondary:hover { border-color: #ff6b00; }
 .coach-client-list button:disabled { cursor: not-allowed; opacity: .4; }
