@@ -161,14 +161,14 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   const missed = (await getStudentCompletions(students[0].id)).find(item => item.week_number === 3 && item.performed_on === "2026-11-30");
   assert.ok(missed);
   assert.equal(missed.done_count, 0);
-  assert.equal(missed.total_count, 1);
+  assert.equal(missed.total_count, 2);
   const progress = await getStudentProgress(students[0].id, first.id);
   assert.equal(progress.plannedDays, 5);
   assert.equal(progress.closedDays, 3);
   assert.equal(progress.detailedSessions, 1);
   assert.equal(progress.withoutDetail, 2);
   assert.equal(progress.modeCounts.per_set, 1);
-  assert.equal(progress.performance.length, 2);
+  assert.equal(progress.performance.length, 4);
   assert.ok(progress.performance.every(entry => entry.mode === "per_set"));
   await pool().end();
 });

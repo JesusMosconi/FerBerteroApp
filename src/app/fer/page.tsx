@@ -109,7 +109,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
                   <details className="mt-3 rounded-lg border border-line p-3"><summary className="cursor-pointer text-sm font-bold text-accent-soft">+ Agregar ejercicio de la biblioteca</summary><form action={addAssignmentExerciseAction} className="mt-3 grid gap-2"><input type="hidden" name="studentId" value={chosen.id} /><input type="hidden" name="blockId" value={block.id} /><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={day.weekday} /><select className="field" name="catalogExerciseId" aria-label="Ejercicio de la biblioteca" required defaultValue=""><option value="" disabled>Seleccioná un ejercicio</option>{catalog.map(item => <option key={item.id} value={item.id}>{item.name} · {item.work_type_name}</option>)}</select><PendingButton className="btn btn-primary w-fit">Agregar ejercicio</PendingButton></form></details>
                 </section>)}
               </div>
-              <CopyAssignmentDay studentId={chosen.id} sourceDayId={day.id} week={week} weekday={day.weekday} action={copyAssignmentDayAction} />
+              <CopyAssignmentDay key={`${chosen.id}:${day.id}`} studentId={chosen.id} sourceDayId={day.id} week={week} weekday={day.weekday} action={copyAssignmentDayAction} />
             </section>}
 
             <section className="card p-4 sm:p-5">
