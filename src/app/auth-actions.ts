@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { authenticate, changePassword, createClientAccount, createSession, disableClientAccount, revokeSession } from "@/modules/auth/service";
+import { authenticate, changePassword, createClientAccount, createSession, disableClientAccount, enableClientAccount, revokeSession } from "@/modules/auth/service";
 import { clearSessionCookie, currentAccount, requireCoach, sessionToken, setSessionCookie } from "@/modules/auth/session";
 
 export async function loginAction(form: FormData) {
@@ -41,6 +41,14 @@ export async function disableClientAction(form: FormData) {
   await requireCoach();
   try { await disableClientAccount(form.get("accountId")); }
   catch { redirect("/fer/clientes?error=disable"); }
+  revalidatePath("/fer/clientes");
+  redirect("/fer/clientes");
+}
+
+export async function enableClientAction(form: FormData) {
+  await requireCoach();
+  try { await enableClientAccount(form.get("accountId")); }
+  catch { redirect("/fer/clientes?error=enable"); }
   revalidatePath("/fer/clientes");
   redirect("/fer/clientes");
 }

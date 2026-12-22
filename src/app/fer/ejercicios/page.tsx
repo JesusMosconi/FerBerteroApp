@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/pending-button";
 import Link from "next/link";
 import { BrandHeader } from "@/components/brand-header";
 import { listCatalogExercises, listWorkTypes } from "@/modules/exercises/service";
@@ -34,7 +35,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
               <label className="text-sm">Instrucciones<textarea name="instructions" className="field mt-1" defaultValue={exercise.instructions} maxLength={2000} rows={3} /></label>
               <label className="text-sm">Video de YouTube<input name="videoUrl" className="field mt-1" type="url" defaultValue={exercise.video_url ?? ""} maxLength={300} /></label>
               <label className="text-sm">Descanso predeterminado (segundos)<input name="defaultRestSeconds" className="field mt-1" type="number" min="0" max="3600" defaultValue={exercise.default_rest_seconds ?? ""} /></label>
-              <button type="submit" className="btn btn-primary w-full">Guardar cambios</button>
+              <PendingButton  className="btn btn-primary w-full">Guardar cambios</PendingButton>
             </form>
           </details><ConfirmAction label={`Archivar ${exercise.name}`} message="Dejará de aparecer para plantillas nuevas. Las copias existentes se conservan." action={archiveCatalogAction} hidden={{ exerciseId: exercise.id }} /></div></div>)}</div>}
       </section>
@@ -47,7 +48,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           <label className="text-sm">Instrucciones<textarea name="instructions" className="field mt-1" maxLength={2000} rows={3} /></label>
           <label className="text-sm">Video de YouTube<input name="videoUrl" className="field mt-1" type="url" placeholder="https://youtu.be/..." maxLength={300} /></label>
           <label className="text-sm">Descanso predeterminado (segundos)<input name="defaultRestSeconds" className="field mt-1" type="number" min="0" max="3600" /></label>
-          <button type="submit" className="btn btn-primary w-full">Crear ejercicio</button>
+          <PendingButton  className="btn btn-primary w-full">Crear ejercicio</PendingButton>
         </form>
       </details>
 

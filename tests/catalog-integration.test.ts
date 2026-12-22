@@ -6,7 +6,7 @@ import { createTemplate, addTemplateDay, addTemplateBlock, addTemplateExercise, 
 import { assignTemplate, getStudentAssignment, updateExercise } from "../src/modules/assignments/service";
 import { getAssignmentDays } from "../src/modules/routines/repository";
 import { completeDay, getDayResults, getStudentCompletions, getStudentProgress, saveExerciseResult } from "../src/modules/tracking/service";
-import { authenticate, changePassword, createClientAccount, createSession, disableClientAccount, getSessionAccount, listClientAccounts } from "../src/modules/auth/service";
+import { authenticate, changePassword, createClientAccount, createSession, disableClientAccount, enableClientAccount, getSessionAccount, listClientAccounts } from "../src/modules/auth/service";
 
 test("catalog and template edits preserve assignment snapshots", { skip: !process.env.FER_DB_TEST_URL }, async () => {
   process.env.DATABASE_URL = process.env.FER_DB_TEST_URL;
@@ -88,6 +88,10 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   await disableClientAccount(clientAccount.id);
   assert.equal(await getSessionAccount(secondToken), null);
   assert.equal(await authenticate({ username: loginName, password: "Changed-test-passphrase-84" }), null);
+  await enableClientAccount(clientAccount.id);
+  assert.equal(await getSessionAccount(secondToken), null);
+  assert.ok(await authenticate({ username: loginName, password: "Changed-test-passphrase-84" }));
+  await assert.rejects(enableClientAccount(clientAccount.id));
   assert.equal((await pool().query("SELECT 1 FROM students WHERE id=$1", [clientAccount.student_id])).rowCount, 1);
   const weekTwo = (await getAssignmentDays(first.id, 2))[0];
   const loggedExercise = weekTwo.blocks[1].exercises[0];

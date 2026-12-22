@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/pending-button";
 import Link from "next/link";
 import { assignAction, updateExerciseAction } from "@/app/actions";
 import { BrandHeader } from "@/components/brand-header";
@@ -8,7 +9,6 @@ import { getAssignmentDays, listAssignableTemplates, weekInput, weekdayNames } f
 import { getCoachAdherence, getStudentCompletions } from "@/modules/tracking/service";
 import { CoachClientOverview } from "@/components/coach-client-overview";
 import { requireCoach } from "@/modules/auth/session";
-import { logoutAction } from "@/app/auth-actions";
 import { listTechniques } from "@/modules/techniques/service";
 import { assignStudentGoalAction } from "@/app/fer/goal-actions";
 import { getEffectiveGoalDefinition, listGoals } from "@/modules/goals/service";
@@ -37,7 +37,6 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
       <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Panel del entrenador</p>
       <h1 className="mt-2 text-2xl font-bold leading-tight sm:text-3xl">Rutinas y seguimiento</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">Asigná una plantilla y adaptá la copia de cada alumno.</p>
-      <nav className="mt-4 flex flex-wrap gap-2" aria-label="Herramientas de Fer"><Link className="btn btn-secondary text-sm" href="/fer/ejercicios">Biblioteca de ejercicios</Link><Link className="btn btn-secondary text-sm" href="/fer/plantillas">Editar plantillas</Link><Link className="btn btn-secondary text-sm" href="/fer/tecnicas">Técnicas</Link><Link className="btn btn-secondary text-sm" href="/fer/clientes">Clientes</Link><Link className="btn btn-secondary text-sm" href="/change-password">Contraseña</Link><form action={logoutAction}><button className="btn btn-secondary text-sm" type="submit">Salir</button></form></nav>
 
       <div className={`mt-7 grid min-w-0 gap-5 ${params.edit === "1" ? "" : "lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-7"}`}>
         {params.edit !== "1" && <CoachClientList clients={students} adherence={adherence} selectedId={chosen?.id} initialQuery={params.q ?? ""} />}
@@ -58,7 +57,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
                 <details className="rounded-lg border border-line p-3 text-sm"><summary className="cursor-pointer font-semibold text-accent-soft">Ver definiciones de objetivos</summary><ul className="mt-3 space-y-2 text-muted">{goals.map(goal => <li key={goal.id}><strong className="text-ink">{goal.name}:</strong> {goal.default_definition}</li>)}</ul></details>
                 <label className="text-sm font-semibold" htmlFor="definitionOverride">Definición personalizada (opcional)</label>
                 <textarea id="definitionOverride" name="definitionOverride" className="field" maxLength={1000} defaultValue={studentGoal?.definition_override ?? ""} placeholder="Dejá vacío para usar la definición predeterminada" />
-                <button className="btn btn-primary w-full" type="submit">Guardar objetivo</button>
+                <PendingButton className="btn btn-primary w-full" >Guardar objetivo</PendingButton>
                 {studentGoal && <p className="text-sm text-muted"><strong>{studentGoal.goal_name}:</strong> {getEffectiveGoalDefinition(studentGoal)}</p>}
               </form>
               {assignment ? <><p className="mt-2 text-sm text-muted">{assignment.template_name} · copia editable independiente</p><Link href={`/fer/progreso?student=${chosen.id}`} className="btn btn-secondary mt-3 text-sm">Ver progreso</Link></> : templates.length ?
@@ -66,7 +65,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
                   <input type="hidden" name="studentId" value={chosen.id} />
                   <label className="text-sm font-semibold" htmlFor="templateId">Asignar plantilla</label>
                   <select id="templateId" name="templateId" className="field" required>{templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select>
-                  <button className="btn btn-primary w-full" type="submit">Asignar rutina</button>
+                  <PendingButton className="btn btn-primary w-full" >Asignar rutina</PendingButton>
                 </form> : <p className="mt-3 text-sm text-muted">Creá una plantilla con al menos un ejercicio antes de asignarla.</p>}
             </section>
 
@@ -97,7 +96,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
                       <label className="min-w-0 text-sm md:col-span-2">Comentarios<textarea className="field mt-1" name="comments" defaultValue={exercise.comments ?? ""} /></label>
                       <label className="min-w-0 text-sm">Técnica<select className="field mt-1" name="techniqueId" defaultValue={exercise.technique_id ?? ""}><option value="">Sin técnica</option>{techniques.map(technique => <option key={technique.id} value={technique.id}>{technique.name}</option>)}</select></label>
                       <label className="min-w-0 text-sm">Ejercicio asociado<select className="field mt-1" name="partnerExerciseId" defaultValue={exercise.partner_exercise_id ?? ""}><option value="">Sin asociación</option>{block.exercises.filter(other => other.id !== exercise.id).map(other => <option key={other.id} value={other.id}>{other.name}</option>)}</select></label>
-                      <button className="btn btn-primary w-full md:col-span-2" type="submit">Guardar cambios</button>
+                      <PendingButton className="btn btn-primary w-full md:col-span-2" >Guardar cambios</PendingButton>
                     </form>
                   </details>)}</div>
                 </section>)}

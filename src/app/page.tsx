@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/pending-button";
 import { redirect } from "next/navigation";
 import { loginAction } from "@/app/auth-actions";
 import { BrandHeader } from "@/components/brand-header";
@@ -20,7 +21,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         {params.error && <p role="alert" className="text-sm text-accent-soft">Usuario o contraseña incorrectos.</p>}
         <label className="text-sm font-semibold">Usuario<input className="field mt-1" name="username" autoComplete="username" required minLength={3} maxLength={32} /></label>
         <label className="text-sm font-semibold">Contraseña<input className="field mt-1" name="password" type="password" autoComplete="current-password" required /></label>
-        <button className="btn btn-primary w-full" type="submit">Ingresar</button>
+        <PendingButton className="btn btn-primary w-full" >Ingresar</PendingButton>
       </form>
     </section>
   </main>;
