@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assignTemplate, updateExercise } from "@/modules/assignments/service";
+import { addAssignmentExercise, assignTemplate, copyAssignmentDay, updateExercise } from "@/modules/assignments/service";
 import { completeDay, saveExerciseResult } from "@/modules/tracking/service";
 import { requireClient, requireCoach } from "@/modules/auth/session";
 
@@ -18,6 +18,22 @@ export async function updateExerciseAction(form:FormData) {
   await requireCoach();
   const studentId = String(form.get("studentId") ?? "");
   await updateExercise(Object.fromEntries(form));
+  revalidatePath("/fer");
+  redirect(`/fer?student=${studentId}&edit=1&week=${form.get("week") ?? 1}&day=${form.get("day")}`);
+}
+
+export async function addAssignmentExerciseAction(form: FormData) {
+  await requireCoach();
+  const studentId = String(form.get("studentId") ?? "");
+  await addAssignmentExercise(Object.fromEntries(form));
+  revalidatePath("/fer");
+  redirect(`/fer?student=${studentId}&edit=1&week=${form.get("week") ?? 1}&day=${form.get("day")}`);
+}
+
+export async function copyAssignmentDayAction(form: FormData) {
+  await requireCoach();
+  const studentId = String(form.get("studentId") ?? "");
+  await copyAssignmentDay({ studentId, sourceDayId:form.get("sourceDayId"), targetWeeks:form.getAll("targetWeeks") });
   revalidatePath("/fer");
   redirect(`/fer?student=${studentId}&edit=1&week=${form.get("week") ?? 1}&day=${form.get("day")}`);
 }

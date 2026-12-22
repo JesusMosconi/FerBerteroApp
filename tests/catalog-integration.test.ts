@@ -3,7 +3,7 @@ import test from "node:test";
 import { pool } from "../src/db/client";
 import { createCatalogExercise, updateCatalogExercise, listWorkTypes } from "../src/modules/exercises/service";
 import { createTemplate, addTemplateDay, addTemplateBlock, addTemplateExercise, updateTemplateExercise, removeTemplateExercise, listTemplateDays } from "../src/modules/routines/service";
-import { assignTemplate, getStudentAssignment, updateExercise } from "../src/modules/assignments/service";
+import { addAssignmentExercise, assignTemplate, copyAssignmentDay, getStudentAssignment, updateExercise } from "../src/modules/assignments/service";
 import { getAssignmentDays } from "../src/modules/routines/repository";
 import { completeDay, getDayResults, getStudentCompletions, getStudentProgress, saveExerciseResult } from "../src/modules/tracking/service";
 import { authenticate, changePassword, createClientAccount, createSession, disableClientAccount, enableClientAccount, getSessionAccount, listClientAccounts } from "../src/modules/auth/service";
@@ -56,6 +56,18 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.equal(firstExercise.rest, "90 s");
   assert.equal(secondExercise.instructions, "Original instructions");
 
+  const addedId = await addAssignmentExercise({ studentId: students[0].id, blockId: firstDays[0].blocks[1].id, catalogExerciseId: catalogId });
+  assert.ok(addedId);
+  assert.equal((await getAssignmentDays(first.id, 1))[0].blocks[1].exercises.length, 2);
+  assert.equal((await getAssignmentDays(second.id, 1))[0].blocks[1].exercises.length, 1);
+  assert.equal((await listTemplateDays(templateId))[0].blocks[1].exercises.length, 1);
+  await assert.rejects(addAssignmentExercise({ studentId: students[1].id, blockId: firstDays[0].blocks[1].id, catalogExerciseId: catalogId }));
+  await copyAssignmentDay({ studentId: students[0].id, sourceDayId: firstDays[0].id, targetWeeks: [3, 4] });
+  assert.equal((await getAssignmentDays(first.id, 3))[0].blocks[1].exercises.length, 2);
+  assert.equal((await getAssignmentDays(first.id, 4))[0].blocks[1].exercises.length, 2);
+  assert.equal((await getAssignmentDays(first.id, 5))[0].blocks[1].exercises.length, 1);
+  await assert.rejects(copyAssignmentDay({ studentId: students[1].id, sourceDayId: firstDays[0].id, targetWeeks: [2] }));
+
   await updateExercise({ id: firstExercise.id, studentId: students[0].id, name: "Personalized press", sets: "4", prescription: "8–12", weight: "", rpe: "", rest: "90 s", comments: "", description: "Original description", instructions: "Personalized instructions" });
   await removeTemplateExercise(exerciseId);
   const afterFirst = await getAssignmentDays(first.id);
@@ -64,6 +76,9 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.equal(afterSecond[0].blocks[1].exercises[0].instructions, "Original instructions");
   assert.equal((await listTemplateDays(templateId))[0].blocks[1].exercises.length, 0);
   assert.equal(await completeDay({ studentId: students[0].id, dayId: firstDays[0].id }), true);
+  await assert.rejects(addAssignmentExercise({ studentId: students[0].id, blockId: firstDays[0].blocks[1].id, catalogExerciseId: catalogId }));
+  await assert.rejects(copyAssignmentDay({ studentId: students[0].id, sourceDayId: (await getAssignmentDays(first.id, 3))[0].id, targetWeeks: [1, 5] }));
+  assert.equal((await getAssignmentDays(first.id, 5))[0].blocks[1].exercises.length, 1);
   await assert.rejects(updateExercise({ id: firstExercise.id, studentId: students[0].id, name: "Retroactive edit", sets: "4", prescription: "8–12", weight: "", rpe: "", rest: "", comments: "" }));
   assert.equal((await getAssignmentDays(first.id, 1))[0].blocks[1].exercises[0].name, "Personalized press");
 

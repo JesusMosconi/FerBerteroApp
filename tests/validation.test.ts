@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assignmentInput, exerciseInput } from "../src/modules/assignments/service";
+import { addAssignmentExerciseInput, assignmentInput, copyAssignmentDayInput, exerciseInput } from "../src/modules/assignments/service";
 import { weekInput } from "../src/modules/routines/repository";
 
 test("assignment requires positive numeric identifiers", () => {
@@ -20,4 +20,12 @@ test("exercise edit accepts optional fields but rejects empty names and invalid 
   assert.equal(exerciseInput.safeParse(valid).success,true);
   assert.equal(exerciseInput.safeParse({...valid,name:" "}).success,false);
   assert.equal(exerciseInput.safeParse({...valid,sets:"0"}).success,false);
+});
+
+test("client-specific additions and day copies require bounded identifiers and weeks", () => {
+  assert.equal(addAssignmentExerciseInput.safeParse({ studentId:"1", blockId:"2", catalogExerciseId:"3" }).success, true);
+  assert.equal(addAssignmentExerciseInput.safeParse({ studentId:"1", blockId:"0", catalogExerciseId:"3" }).success, false);
+  assert.deepEqual(copyAssignmentDayInput.parse({ studentId:"1", sourceDayId:"2", targetWeeks:["3","5"] }).targetWeeks, [3,5]);
+  assert.equal(copyAssignmentDayInput.safeParse({ studentId:"1", sourceDayId:"2", targetWeeks:[] }).success, false);
+  assert.equal(copyAssignmentDayInput.safeParse({ studentId:"1", sourceDayId:"2", targetWeeks:["6"] }).success, false);
 });
