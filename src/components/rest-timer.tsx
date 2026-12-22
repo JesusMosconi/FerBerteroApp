@@ -13,21 +13,15 @@ export function RestTimer({ seconds }: { seconds: number }) {
     const interval = window.setInterval(() => {
       const value = remainingMilliseconds(deadline.current ?? Date.now(), Date.now());
       setRemainingMs(value);
-      if (value === 0) setRunning(false);
+      if (value === 0) { setRunning(false); setRemainingMs(seconds * 1000); deadline.current = null; }
     }, 250);
     return () => window.clearInterval(interval);
-  }, [running]);
+  }, [running, seconds]);
 
   const remaining = Math.ceil(remainingMs / 1000);
   const time = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
-  return <div className="mt-4 rounded-2xl border-2 border-orange-500 bg-panel-raised p-3">
-    <p className="text-xs font-black uppercase tracking-wider text-ink">Temporizador de descanso</p>
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-      <span role="timer" className="text-2xl font-black tabular-nums text-ink">{time}</span>
-      <div className="flex min-w-0 flex-wrap gap-2">
-        <button className="btn btn-secondary min-h-10 text-xs" type="button" onClick={() => { if (running) { setRemainingMs(remainingMilliseconds(deadline.current ?? Date.now(), Date.now())); setRunning(false); } else { deadline.current = Date.now() + remainingMs; setRunning(true); } }} disabled={remaining === 0}>{running ? "Pausar" : "Iniciar"}</button>
-        <button className="btn btn-secondary min-h-10 text-xs" type="button" onClick={() => { setRunning(false); deadline.current = null; setRemainingMs(seconds * 1000); }}>Reiniciar</button>
-      </div>
-    </div>
-  </div>;
+  return <button className="btn btn-secondary training-action-button" type="button" aria-label={running ? `Reiniciar temporizador de descanso, quedan ${time}` : "Iniciar temporizador de descanso"} onClick={() => {
+    if (running) { setRunning(false); deadline.current = null; setRemainingMs(seconds * 1000); }
+    else { deadline.current = Date.now() + seconds * 1000; setRemainingMs(seconds * 1000); setRunning(true); }
+  }}><span aria-hidden="true">⏱</span> {running ? <span role="timer" className="tabular-nums">{time}</span> : "TIMER DESCANSO"}</button>;
 }

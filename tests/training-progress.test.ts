@@ -15,9 +15,10 @@ test("activation block identification is independent of case and surrounding spa
   assert.equal(isActivationBlock("Main work"), false);
 });
 
-test("suggested set remains editable after all prescribed sets are recorded", () => {
-  assert.equal(suggestedSetNumber([1, 2, 3], 3), 3);
+test("next set is unavailable after all prescribed sets are recorded", () => {
+  assert.equal(suggestedSetNumber([1, 2, 3], 3), null);
   assert.equal(suggestedSetNumber([1, 2], 3), 3);
+  assert.equal(suggestedSetNumber([], 3), 1);
 });
 
 test("performance groups sets under their day and exercise", () => {

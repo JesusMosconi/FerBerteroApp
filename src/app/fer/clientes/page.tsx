@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requireCoach();
   const [accounts, params] = await Promise.all([listClientAccounts(), searchParams]);
-  return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
+  return <main className="admin-workspace mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
     <BrandHeader view="Fer" />
     <div className="mx-auto max-w-2xl">
       <Link href="/fer" className="text-sm font-bold text-accent-soft">← Volver al panel</Link>

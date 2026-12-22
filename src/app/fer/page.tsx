@@ -2,9 +2,11 @@ import Link from "next/link";
 import { assignAction, updateExerciseAction } from "@/app/actions";
 import { BrandHeader } from "@/components/brand-header";
 import { getStudentGoal, listStudents } from "@/modules/students/repository";
+import { CoachClientList } from "@/components/coach-client-list";
 import { getStudentAssignment } from "@/modules/assignments/service";
 import { getAssignmentDays, listAssignableTemplates, weekInput, weekdayNames } from "@/modules/routines/repository";
-import { getStudentCompletions } from "@/modules/tracking/service";
+import { getCoachAdherence, getStudentCompletions } from "@/modules/tracking/service";
+import { CoachClientOverview } from "@/components/coach-client-overview";
 import { requireCoach } from "@/modules/auth/session";
 import { logoutAction } from "@/app/auth-actions";
 import { listTechniques } from "@/modules/techniques/service";
@@ -13,11 +15,12 @@ import { getEffectiveGoalDefinition, listGoals } from "@/modules/goals/service";
 
 export const dynamic = "force-dynamic";
 
-export default async function FerPage({ searchParams }: { searchParams: Promise<{ student?: string; day?: string; week?: string }> }) {
+export default async function FerPage({ searchParams }: { searchParams: Promise<{ student?: string; day?: string; week?: string; edit?: string; q?: string; page?: string }> }) {
   await requireCoach();
   const params = await searchParams;
   const week = weekInput.safeParse(params.week).success ? weekInput.parse(params.week) : 1;
   const students = await listStudents();
+  const adherence = await getCoachAdherence();
   const goals = await listGoals();
   const templates = await listAssignableTemplates();
   const techniques = await listTechniques();
@@ -28,7 +31,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
   const completions = chosen ? await getStudentCompletions(chosen.id) : [];
   const studentGoal = chosen ? await getStudentGoal(chosen.id) : null;
 
-  return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
+  return <main className="admin-workspace mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
     <BrandHeader view="Fer" />
     <div className="mx-auto max-w-4xl">
       <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Panel del entrenador</p>
@@ -36,17 +39,12 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
       <p className="mt-3 text-sm leading-relaxed text-muted">Asigná una plantilla y adaptá la copia de cada alumno.</p>
       <nav className="mt-4 flex flex-wrap gap-2" aria-label="Herramientas de Fer"><Link className="btn btn-secondary text-sm" href="/fer/ejercicios">Biblioteca de ejercicios</Link><Link className="btn btn-secondary text-sm" href="/fer/plantillas">Editar plantillas</Link><Link className="btn btn-secondary text-sm" href="/fer/tecnicas">Técnicas</Link><Link className="btn btn-secondary text-sm" href="/fer/clientes">Clientes</Link><Link className="btn btn-secondary text-sm" href="/change-password">Contraseña</Link><form action={logoutAction}><button className="btn btn-secondary text-sm" type="submit">Salir</button></form></nav>
 
-      <div className="mt-7 grid min-w-0 gap-5 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-7">
-        <aside className="card h-fit p-4">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-accent-soft">Clientes</h2>
-          <nav className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-1" aria-label="Elegir alumno">
-            {students.map(student => <Link key={student.id} href={`/fer?student=${student.id}`} className={`btn min-w-0 text-xs sm:text-sm ${chosen?.id === student.id ? "btn-primary" : "btn-secondary"}`}>{student.name}</Link>)}
-          </nav>
-          <p className="mt-4 text-xs leading-relaxed text-muted">Los alumnos precargados de la demo no tienen acceso hasta que se les cree una cuenta.</p>
-        </aside>
+      <div className={`mt-7 grid min-w-0 gap-5 ${params.edit === "1" ? "" : "lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-7"}`}>
+        {params.edit !== "1" && <CoachClientList clients={students} adherence={adherence} selectedId={chosen?.id} initialQuery={params.q ?? ""} />}
 
-        <div className="min-w-0 space-y-4 lg:max-w-2xl">
-          {chosen && <>
+        <div className={`min-w-0 space-y-4 ${params.edit === "1" ? "" : "lg:max-w-2xl"}`}>
+          {chosen && (params.edit === "1" ? <>
+            <Link href={`/fer?student=${chosen.id}`} className="inline-block text-sm font-bold text-accent-soft">← Volver al resumen de {chosen.name}</Link>
             <section className="card p-4 sm:p-5">
               <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Alumno seleccionado</p>
               <h2 className="mt-1 text-xl font-bold">{chosen.name}</h2>
@@ -75,10 +73,10 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
             {assignment && day && <section className="card min-w-0 p-4 sm:p-5">
               <h2 className="text-lg font-black uppercase">Personalizar rutina</h2>
               <nav className="day-strip mt-3 flex max-w-full gap-2 overflow-x-auto pb-2" aria-label="Semanas del mesociclo">
-                {[1, 2, 3, 4, 5].map(number => <Link key={number} href={`/fer?student=${chosen.id}&week=${number}&day=${day.weekday}`} className={`btn shrink-0 text-sm ${number === week ? "btn-primary" : "btn-secondary"}`}>Semana {number}</Link>)}
+                {[1, 2, 3, 4, 5].map(number => <Link key={number} href={`/fer?student=${chosen.id}&edit=1&week=${number}&day=${day.weekday}`} className={`btn shrink-0 text-sm ${number === week ? "btn-primary" : "btn-secondary"}`}>Semana {number}</Link>)}
               </nav>
               <nav className="day-strip mt-3 flex max-w-full gap-2 overflow-x-auto pb-2" aria-label="Días de la rutina">
-                {days.map(item => <Link key={item.id} href={`/fer?student=${chosen.id}&week=${week}&day=${item.weekday}`} className={`btn shrink-0 text-sm ${item.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[item.weekday]}</Link>)}
+                {days.map(item => <Link key={item.id} href={`/fer?student=${chosen.id}&edit=1&week=${week}&day=${item.weekday}`} className={`btn shrink-0 text-sm ${item.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[item.weekday]}</Link>)}
               </nav>
               <h3 className="mt-3 border-l-2 border-accent pl-3 text-base font-bold">{day.title}</h3>
               <div className="mt-4 space-y-5">
@@ -110,7 +108,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
               <h2 className="text-lg font-black uppercase">Seguimiento</h2>
               {completions.length ? <ul className="mt-3 space-y-2">{completions.map((completion, index) => <li key={index} className="rounded-lg border border-line bg-panel-raised p-3 text-sm"><strong className="text-accent-soft">Semana {completion.week_number} · {weekdayNames[completion.weekday]} planificado</strong><span className="mt-1 block text-muted">{completion.title} · realizado el {completion.performed_on} · {completion.done_count ? `${completion.done_count}/${completion.total_count} ejercicios registrados` : "sin detalle de ejercicios"} · {completion.finalized_at ? "día cerrado" : "en curso"}</span></li>)}</ul> : <p className="mt-3 text-sm text-muted">Todavía no hay entrenamientos completados.</p>}
             </section>
-          </>}
+          </> : <CoachClientOverview student={chosen} assignmentId={assignment?.id ?? null} goalName={studentGoal?.goal_name ?? null} />)}
         </div>
       </div>
     </div>

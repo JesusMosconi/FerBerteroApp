@@ -1,21 +1,20 @@
 import { pool } from "@/db/client";
 import { z } from "zod";
+import { suggestedSetNumber } from "./sets";
 
 const id = z.coerce.number().int().positive();
 const date = z.iso.date();
 const metrics = z.object({ weight: z.coerce.number().min(0).max(999999.99), reps: z.coerce.number().int().positive().max(1000), rpe: z.coerce.number().min(1).max(10).multipleOf(0.5) });
-const resultInput = z.object({ studentId: id, dayId: id, exerciseId: id, performedOn: date, mode: z.enum(["completed", "representative", "per_set"]), setNumber: z.coerce.number().int().positive().max(100).optional(), weight: z.unknown().optional(), reps: z.unknown().optional(), rpe: z.unknown().optional(), quickComplete: z.boolean().optional(), undoQuickComplete: z.boolean().optional() });
+const resultInput = z.object({ studentId: id, dayId: id, exerciseId: id, performedOn: date, mode: z.enum(["completed", "representative", "per_set"]), weight: z.unknown().optional(), reps: z.unknown().optional(), rpe: z.unknown().optional(), quickComplete: z.boolean().optional(), undoQuickComplete: z.boolean().optional() });
 
 export async function saveExerciseResult(input: unknown) {
   const data = resultInput.parse(input);
   const values = data.mode === "completed" ? null : metrics.parse({ weight: data.weight, reps: data.reps, rpe: data.rpe });
-  if (data.mode === "per_set" && !data.setNumber) throw new Error("Set number is required");
   const client = await pool().connect();
   try {
     await client.query("BEGIN");
     const owned = await client.query<{ sets: number | null }>("SELECT e.sets FROM assignment_exercises e JOIN assignment_blocks b ON b.id=e.block_id JOIN assignment_days d ON d.id=b.day_id JOIN assignments a ON a.id=d.assignment_id WHERE e.id=$1 AND d.id=$2 AND a.student_id=$3 AND lower(trim(b.name)) <> lower('Activación')", [data.exerciseId, data.dayId, data.studentId]);
     if (!owned.rowCount) throw new Error("Exercise does not belong to this client day");
-    if (data.mode === "per_set" && owned.rows[0].sets && data.setNumber! > owned.rows[0].sets) throw new Error("Set number exceeds the prescription");
     const undoQuickComplete = data.quickComplete && data.undoQuickComplete && data.mode === "completed";
     const session = await client.query<{ id: number; finalized_at: Date | null }>(
       undoQuickComplete
@@ -45,7 +44,12 @@ export async function saveExerciseResult(input: unknown) {
     const previous = await client.query<{ id: number; mode: string }>("SELECT id,mode FROM exercise_results WHERE completion_id=$1 AND assignment_exercise_id=$2 FOR UPDATE", [session.rows[0].id, data.exerciseId]);
     if (previous.rowCount && previous.rows[0].mode !== data.mode) await client.query("DELETE FROM exercise_results WHERE id=$1", [previous.rows[0].id]);
     const result = await client.query<{ id: number }>("INSERT INTO exercise_results(completion_id,assignment_exercise_id,mode,weight,reps,rpe) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(completion_id,assignment_exercise_id) DO UPDATE SET mode=EXCLUDED.mode,weight=EXCLUDED.weight,reps=EXCLUDED.reps,rpe=EXCLUDED.rpe,recorded_at=now() RETURNING id", [session.rows[0].id, data.exerciseId, data.mode, data.mode === "representative" ? values!.weight : null, data.mode === "representative" ? values!.reps : null, data.mode === "representative" ? values!.rpe : null]);
-    if (data.mode === "per_set") await client.query("INSERT INTO exercise_set_results(exercise_result_id,set_number,weight,reps,rpe) VALUES($1,$2,$3,$4,$5) ON CONFLICT(exercise_result_id,set_number) DO UPDATE SET weight=EXCLUDED.weight,reps=EXCLUDED.reps,rpe=EXCLUDED.rpe,recorded_at=now()", [result.rows[0].id, data.setNumber, values!.weight, values!.reps, values!.rpe]);
+    if (data.mode === "per_set") {
+      const recorded = await client.query<{ set_number: number }>("SELECT set_number FROM exercise_set_results WHERE exercise_result_id=$1 ORDER BY set_number", [result.rows[0].id]);
+      const nextSet = suggestedSetNumber(recorded.rows.map(row => row.set_number), owned.rows[0].sets);
+      if (nextSet === null) throw new Error("All prescribed sets are already recorded");
+      await client.query("INSERT INTO exercise_set_results(exercise_result_id,set_number,weight,reps,rpe) VALUES($1,$2,$3,$4,$5)", [result.rows[0].id, nextSet, values!.weight, values!.reps, values!.rpe]);
+    }
     await client.query("COMMIT");
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }

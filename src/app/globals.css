@@ -28,6 +28,30 @@ a { text-decoration: none; }
 .btn-secondary { border-color: #555; background: #242424; color: #ffffff; }
 .btn-secondary:hover { border-color: #ff6b00; }
 .day-strip { scrollbar-width: thin; scrollbar-color: #ff6b00 #171717; }
+.technique-card { background: #171717; }
+.technique-icon { display: grid; width: 2.75rem; height: 2.75rem; flex: none; place-items: center; border-radius: .85rem; background: #ff6b00; font-size: 1.3rem; }
+.technique-definition { background: #fff; color: #111; }
+.technique-label { display: inline-block; border-radius: 999px; padding: .2rem .5rem; background: #111; color: #fff; font-size: .65rem; font-weight: 900; text-transform: uppercase; }
+.technique-label-orange { background: #ff6b00; color: #111; }
+.admin-workspace .card:not(.technique-card) { color-scheme: light; border-color: #e4e4e7; background: #fff; color: #171717; --color-ink: #171717; --color-muted: #52525b; --color-line: #dedee5; --color-panel: #fff; --color-panel-raised: #f4f4f5; --color-accent-soft: #a63c00; }
+.admin-workspace .card:not(.technique-card) .field { border-color: #c7c7d0; background: #f4f4f5; color: #171717; }
+.admin-workspace .card:not(.technique-card) .btn-secondary { border-color: #b5b5bf; background: #fff; color: #171717; }
+.admin-workspace .card:not(.technique-card) .btn-secondary:hover { border-color: #ff6b00; }
+.coach-client-list button:disabled { cursor: not-allowed; opacity: .4; }
+.coach-client-list, .coach-overview { background: #fff; color: #111; }
+.coach-search { min-height: 40px; border: 0; border-radius: 999px; padding: .6rem 1rem; background: #f4f4f5; color: #111; font-size: .8rem; }
+.coach-client { min-height: 60px; border: 1px solid #dedee5; border-radius: 1rem; padding: .65rem; color: #111; }
+.coach-client:hover { border-color: #ff6b00; }
+.coach-client-selected { border-color: #111; background: #111; color: #fff; }
+.coach-client-selected small { color: #aaa; }
+.coach-avatar { display: grid; width: 2.5rem; height: 2.5rem; flex: none; place-items: center; border-radius: 50%; background: #ff6b00; color: #111; font-size: .75rem; font-weight: 900; }
+.coach-pill { display: inline-flex; min-height: 38px; align-items: center; border-radius: 999px; padding: .5rem .8rem; font-size: .75rem; font-weight: 800; }
+.coach-pill-orange { background: #ff6b00; color: #111; }
+.coach-pill-dark { background: #111; color: #fff; }
+.coach-stat { min-width: 0; border-radius: 1rem; padding: 1rem; }
+.coach-stat h3 { font-size: .65rem; font-weight: 900; text-transform: uppercase; }
+.coach-stat p { margin-top: .5rem; font-size: 1.7rem; font-weight: 900; }
+.coach-stat small { font-size: .7rem; }
 
 .training-day-hero { border-radius: 1.5rem; background: #ff6b00; color: #111; }
 .training-day-date { border-color: #111; background: #111; color: #fff; }
@@ -52,7 +76,22 @@ a { text-decoration: none; }
 }
 .exercise-card summary strong { font-family: Arial, Helvetica, sans-serif; letter-spacing: -.025em; }
 .exercise-number { color: #111; background: #ff6b00; }
-.exercise-card-check { position: absolute; inset: var(--exercise-inset) var(--exercise-inset) auto auto; }
+.training-block-title { font-family: Arial, Helvetica, sans-serif; color: #ff6b00; }
+.training-block-gray .training-block-title { color: #e4e4e7; }
+.training-block-gray .exercise-number { background: #e4e4e7; }
+.exercise-card-check { position: absolute; top: 50%; right: var(--exercise-inset); transform: translateY(-50%); }
+.exercise-card:has(> details[open]) .exercise-card-check { top: calc(var(--exercise-inset) + 1.375rem); }
+.technique-pill { display: inline-flex; align-items: center; max-width: 100%; border-radius: 999px; padding: .2rem .55rem; background: #ff6b00; color: #111; font-size: .64rem; font-weight: 900; line-height: 1.1; text-transform: uppercase; }
+.exercise-prescription { display: inline-flex; align-items: center; border-radius: 999px; padding: .18rem .5rem; background: #e4e4e7; color: #111; font-size: .68rem; font-weight: 900; white-space: nowrap; }
+.technique-details { border-radius: 1rem; padding: .8rem; background: #f4f4f5; color: #171717; }
+.technique-details summary { cursor: pointer; font-size: .75rem; font-weight: 900; text-transform: uppercase; }
+.training-metrics .field { min-height: 40px; padding: .45rem .6rem; font-size: .85rem; }
+.rpe-badge { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: .25rem; border-radius: 999px; padding: .3rem .55rem; background: #111; color: white; font-size: .68rem; white-space: nowrap; }
+.rpe-badge span:last-child { border-radius: 999px; padding: .2rem .4rem; background: #ff6b00; color: #111; }
+.rpe-slider input { cursor: pointer; }
+.training-actions .btn { min-height: 42px; padding: .45rem .35rem; font-size: .66rem; font-weight: 900; line-height: 1.15; letter-spacing: 0; }
+.training-actions .training-action-button { min-width: 0; }
+.training-actions .btn:disabled { cursor: not-allowed; opacity: .55; }
 .exercise-chevron { color: #fff; }
 details[open] .exercise-chevron { transform: rotate(180deg); }
 .exercise-card:has(> details[open]) {
@@ -68,6 +107,7 @@ details[open] .exercise-chevron { transform: rotate(180deg); }
 }
 .exercise-detail { overflow-wrap: anywhere; }
 .exercise-card:has(> details[open]) .exercise-number { color: #171717; background: #ff6b00; }
+.training-block-gray .exercise-card:has(> details[open]) .exercise-number { background: #e4e4e7; }
 .exercise-card:has(> details[open]) .exercise-chevron { color: #171717; }
 .exercise-card:has(> details[open]) .exercise-check:not(.exercise-check-done) { border-color: #c5c5cf; color: #52525b; background: #f4f4f5; }
 .exercise-card:has(> details[open]) button.exercise-check:not(.exercise-check-done):hover { border-color: #767684; color: #171717; }

@@ -112,8 +112,8 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   logged = await getDayResults(students[0].id, weekTwo.id, performedOn);
   assert.equal(logged[0].mode, "representative");
   assert.equal(logged[0].rir, "1.5");
-  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", setNumber: "1", weight: "70", reps: "10", rpe: "8" });
-  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", setNumber: "2", weight: "75", reps: "8", rpe: "9" });
+  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", weight: "70", reps: "10", rpe: "8" });
+  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", weight: "75", reps: "8", rpe: "9" });
   logged = await getDayResults(students[0].id, weekTwo.id, performedOn);
   assert.equal(logged.length, 2);
   assert.equal(logged[1].set_rir, "1.0");
@@ -121,7 +121,12 @@ test("catalog and template edits preserve assignment snapshots", { skip: !proces
   assert.deepEqual(await getDayResults(students[0].id, weekTwo.id, performedOn), logged);
   await saveExerciseResult(undoQuick);
   assert.deepEqual(await getDayResults(students[0].id, weekTwo.id, performedOn), logged);
-  await assert.rejects(saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", setNumber: "5", weight: "75", reps: "8", rpe: "9" }));
+  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", weight: "77", reps: "7", rpe: "9" });
+  await saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", weight: "80", reps: "6", rpe: "9.5" });
+  const completeSets = await getDayResults(students[0].id, weekTwo.id, performedOn);
+  assert.deepEqual(completeSets.map(item => item.set_number), [1, 2, 3, 4]);
+  await assert.rejects(saveExerciseResult({ studentId: students[0].id, dayId: weekTwo.id, exerciseId: loggedExercise.id, performedOn, mode: "per_set", weight: "82", reps: "5", rpe: "10" }), /All prescribed sets/);
+  assert.deepEqual(await getDayResults(students[0].id, weekTwo.id, performedOn), completeSets);
   await pool().query("INSERT INTO assignment_exercises(block_id,position,name) VALUES($1,2,'Unlogged accessory')", [weekTwo.blocks[1].id]);
   assert.equal(await completeDay({ studentId: students[0].id, dayId: weekTwo.id, performedOn }), true);
   assert.equal(await completeDay({ studentId: students[0].id, dayId: weekTwo.id, performedOn }), false);
