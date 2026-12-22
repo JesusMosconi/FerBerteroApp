@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/pending-button";
 import Link from "next/link";
 import { BrandHeader } from "@/components/brand-header";
 import { requireCoach } from "@/modules/auth/session";
@@ -40,7 +41,7 @@ export default async function TechniquesPage({ searchParams }: { searchParams: P
         <label className="text-sm">Explicación breve<textarea className="field mt-1" name="simple" required maxLength={180} /></label>
         <label className="text-sm">Definición técnica<textarea className="field mt-1" name="technical" required maxLength={360} /></label>
         <label className="text-sm">Ejemplo<textarea className="field mt-1" name="example" required maxLength={180} /></label>
-        <button className="btn btn-primary" type="submit">Guardar técnica</button>
+        <PendingButton className="btn btn-primary" >Guardar técnica</PendingButton>
       </form></details>
     </div>
   </main>;

@@ -13,6 +13,8 @@ export async function saveExerciseResult(input: unknown) {
   const client = await pool().connect();
   try {
     await client.query("BEGIN");
+    const dayLock = await client.query("SELECT d.id FROM assignment_days d JOIN assignments a ON a.id=d.assignment_id WHERE d.id=$1 AND a.student_id=$2 FOR SHARE OF d", [data.dayId, data.studentId]);
+    if (!dayLock.rowCount) throw new Error("Client day not found");
     const owned = await client.query<{ sets: number | null }>("SELECT e.sets FROM assignment_exercises e JOIN assignment_blocks b ON b.id=e.block_id JOIN assignment_days d ON d.id=b.day_id JOIN assignments a ON a.id=d.assignment_id WHERE e.id=$1 AND d.id=$2 AND a.student_id=$3 AND lower(trim(b.name)) <> lower('Activación')", [data.exerciseId, data.dayId, data.studentId]);
     if (!owned.rowCount) throw new Error("Exercise does not belong to this client day");
     const undoQuickComplete = data.quickComplete && data.undoQuickComplete && data.mode === "completed";

@@ -1,3 +1,4 @@
+import { PendingButton } from "@/components/pending-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { completeDayAction, saveExerciseResultAction } from "@/app/actions";
@@ -9,6 +10,7 @@ import { getAssignmentDays, weekInput, weekdayNames } from "@/modules/routines/r
 import { getDayResults, getStudentCompletions } from "@/modules/tracking/service";
 import { requireClient } from "@/modules/auth/session";
 import { logoutAction } from "@/app/auth-actions";
+import { ConfirmAction } from "@/components/inline-management";
 import { isActivationBlock } from "@/modules/tracking/activation";
 import { parseRestSeconds, youtubeThumbnailUrl } from "@/modules/exercises/media";
 import { ExerciseResultForms } from "@/components/exercise-result-forms";
@@ -45,7 +47,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
       <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Tu entrenamiento</h1>
       <p className="mt-3 text-sm text-muted">{assignment?.template_name ?? "Tu rutina aparecerá cuando Fer la asigne."}</p>
       {goal && <section className="card mt-4 p-4" aria-label="Tu objetivo"><p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Tu objetivo</p><h2 className="mt-1 text-lg font-black">{goal.goal_name}</h2><p className="mt-2 text-sm leading-relaxed text-muted">{getEffectiveGoalDefinition(goal)}</p></section>}
-      <nav className="mt-4 flex gap-4 text-xs font-semibold text-accent-soft"><a href="/change-password">Cambiar contraseña</a><form action={logoutAction}><button type="submit">Cerrar sesión</button></form></nav>
+      <nav className="mt-4 flex items-center gap-4 text-xs font-semibold text-accent-soft"><a href="/change-password">Cambiar contraseña</a><ConfirmAction label="Cerrar sesión" message="¿Querés cerrar tu sesión ahora?" action={logoutAction} hidden={{}} triggerText="⎋ Cerrar sesión" danger /></nav>
       <Link href={`/alumno/${student.id}/progreso`} className="btn btn-secondary mt-4 text-sm">Ver mi progreso</Link>
 
       {selected ? <>
@@ -59,7 +61,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           <p className="text-xs font-black uppercase tracking-wider">Semana {week} · {weekdayNames[selected.weekday]} · día planificado</p>
           <h2 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">{selected.title}</h2>
           <p className="mt-1 text-sm font-semibold">{assignment?.template_name}</p>
-          <form method="get" className="mt-5 flex flex-wrap items-end gap-2"><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><label className="text-xs font-bold">Fecha realizada<input className="field training-day-date mt-1" type="date" name="date" defaultValue={performedOn} required /></label><button className="btn training-day-button text-xs" type="submit">Ver fecha</button></form>
+          <form method="get" className="mt-5 flex flex-wrap items-end gap-2"><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><label className="text-xs font-bold">Fecha realizada<input className="field training-day-date mt-1" type="date" name="date" defaultValue={performedOn} required /></label><PendingButton className="btn training-day-button text-xs" >Ver fecha</PendingButton></form>
           <p className="mt-2 text-xs">Si entrenás otro día, la fecha real queda registrada por separado.</p>
         </section>
 
@@ -101,7 +103,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
 
         {selectedSession?.finalized_at ? <section className="card mx-auto mt-6 w-full max-w-xl p-4 text-center"><strong className="text-accent-soft">Día finalizado</strong><p className="mt-2 text-xs text-muted">{selectedSession.done_count} de {selectedSession.total_count} ejercicios registrados · podés consultar el entrenamiento, pero no editarlo.</p></section> : <form action={completeDayAction} className="mx-auto mt-6 w-full max-w-xl">
           <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="week" value={week} /><input type="hidden" name="performedOn" value={performedOn} />
-          <button type="submit" className="btn btn-primary w-full">Finalizar día (sin completar ejercicios pendientes)</button>
+          <PendingButton  className="btn btn-primary w-full">Finalizar día (sin completar ejercicios pendientes)</PendingButton>
           <p className="mt-2 text-center text-xs text-muted">{selectedSession ? `${selectedSession.done_count} de ${selectedSession.total_count} ejercicios completados${selectedSession.finalized_at ? " · día cerrado" : " · día abierto"}` : "Los ejercicios no cargados quedarán pendientes."}</p>
         </form>}
       </> : <p className="card mt-6 p-4 text-sm">Todavía no tenés una rutina asignada.</p>}

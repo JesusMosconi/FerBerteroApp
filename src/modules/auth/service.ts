@@ -119,6 +119,12 @@ export async function disableClientAccount(accountId: unknown): Promise<void> {
   finally { client.release(); }
 }
 
+export async function enableClientAccount(accountId: unknown): Promise<void> {
+  const account = id.parse(accountId);
+  const result = await pool().query("UPDATE auth_accounts SET disabled_at=NULL WHERE id=$1 AND role='client' AND disabled_at IS NOT NULL RETURNING id", [account]);
+  if (!result.rowCount) throw new Error("Disabled client account not found");
+}
+
 export async function listClientAccounts() {
   return (await pool().query<{ id: number; student_id: number; name: string; username: string; disabled_at: Date | null }>("SELECT a.id,a.student_id,s.name,a.username,a.disabled_at FROM auth_accounts a JOIN students s ON s.id=a.student_id WHERE a.role='client' ORDER BY s.name")).rows;
 }
