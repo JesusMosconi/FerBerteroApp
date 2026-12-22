@@ -8,7 +8,7 @@ const optionalSets = z.union([z.literal(""), z.coerce.number().int().positive().
 const optionalId = z.union([z.literal(""), z.coerce.number().int().positive()]).optional();
 
 export const templateInput = z.object({ name });
-export const templateDayInput = z.object({ templateId: positiveId, weekday: z.coerce.number().int().min(1).max(5), title: name });
+export const templateDayInput = z.object({ templateId: positiveId, weekday: z.coerce.number().int().min(1).max(7), title: name });
 export const templateBlockInput = z.object({ dayId: positiveId, name });
 export const templateExerciseInput = z.object({
   blockId: positiveId,

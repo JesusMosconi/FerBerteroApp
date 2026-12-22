@@ -13,7 +13,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     <BrandHeader view="Fer" />
     <div className="mx-auto max-w-2xl">
       <Link href="/fer" className="text-sm font-bold text-accent-soft">← Volver al panel</Link>
-      <h1 className="mt-6 text-3xl font-black uppercase">Clientes</h1>
+      <h1 className="mt-6 text-2xl font-bold leading-tight">Clientes</h1>
       <p className="mt-2 text-sm text-muted">Creá un usuario y entregale una contraseña temporal por un canal privado. Deberá cambiarla al ingresar.</p>
       {params.error && <p role="alert" className="mt-4 text-sm text-accent-soft">No se pudo completar la operación. Revisá los datos o si el usuario ya existe.</p>}
       <form action={createClientAction} className="card mt-6 grid gap-3 p-5">

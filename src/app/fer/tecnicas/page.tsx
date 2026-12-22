@@ -20,7 +20,7 @@ export default async function TechniquesPage({ searchParams }: { searchParams: P
     <div className="mx-auto max-w-4xl">
       <Link href="/fer" className="text-sm font-bold text-accent-soft">← Volver al panel</Link>
       <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-accent">Biblioteca de entrenamiento</p>
-      <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Técnicas</h1>
+      <h1 className="mt-2 text-2xl font-bold leading-tight sm:text-3xl">Técnicas</h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Consulta explicaciones breves y agrega técnicas propias. Las técnicas emparejadas requieren dos ejercicios del mismo bloque.</p>
       {params.error && <p role="alert" className="mt-4 rounded-lg border border-accent p-3 text-sm text-accent-soft">No se pudo guardar. Revisá que los campos sean válidos.</p>}
       <section className="mt-6 grid gap-3 sm:grid-cols-2">{techniques.map(technique => <details key={technique.id} className="technique-card card group p-4">

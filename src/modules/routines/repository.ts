@@ -6,7 +6,7 @@ export const weekInput = z.coerce.number().int().min(1).max(5);
 export type Exercise = { id:number; name:string; sets:number|null; prescription:string|null; weight:string|null; rpe:string|null; rest:string|null; comments:string|null; work_type_name:string|null; description:string|null; instructions:string|null; video_url:string|null; technique_id:number|null; technique_name:string|null; technique_simple:string|null; technique_technical:string|null; technique_example:string|null; partner_exercise_id:number|null; partner_exercise_name:string|null };
 export type Block = { id:number; name:string; exercises:Exercise[] };
 export type Day = { id:number; week_number:number; weekday:number; title:string; blocks:Block[] };
-export const weekdayNames = ["", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
+export const weekdayNames = ["", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
 export async function listTemplates() { return (await pool().query<{id:number;name:string}>("SELECT id,name FROM routine_templates ORDER BY id")).rows; }
 export async function listAssignableTemplates() { return (await pool().query<{id:number;name:string}>("SELECT DISTINCT t.id,t.name FROM routine_templates t JOIN template_days d ON d.template_id=t.id JOIN template_blocks b ON b.day_id=d.id JOIN template_exercises e ON e.block_id=b.id ORDER BY t.id")).rows; }

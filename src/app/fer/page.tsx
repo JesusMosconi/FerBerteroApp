@@ -35,7 +35,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
     <BrandHeader view="Fer" />
     <div className="mx-auto max-w-4xl">
       <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Panel del entrenador</p>
-      <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Rutinas y seguimiento</h1>
+      <h1 className="mt-2 text-2xl font-bold leading-tight sm:text-3xl">Rutinas y seguimiento</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted">Asigná una plantilla y adaptá la copia de cada alumno.</p>
       <nav className="mt-4 flex flex-wrap gap-2" aria-label="Herramientas de Fer"><Link className="btn btn-secondary text-sm" href="/fer/ejercicios">Biblioteca de ejercicios</Link><Link className="btn btn-secondary text-sm" href="/fer/plantillas">Editar plantillas</Link><Link className="btn btn-secondary text-sm" href="/fer/tecnicas">Técnicas</Link><Link className="btn btn-secondary text-sm" href="/fer/clientes">Clientes</Link><Link className="btn btn-secondary text-sm" href="/change-password">Contraseña</Link><form action={logoutAction}><button className="btn btn-secondary text-sm" type="submit">Salir</button></form></nav>
 

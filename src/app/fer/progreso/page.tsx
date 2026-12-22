@@ -15,5 +15,5 @@ export default async function CoachProgressPage({ searchParams }: { searchParams
   if (!student) notFound();
   const assignment = await getStudentAssignment(studentId);
   if (!assignment) notFound();
-  return <main className="admin-workspace mx-auto min-h-screen w-full max-w-5xl px-5 pb-20 pt-5 sm:px-8 sm:pt-8"><BrandHeader view="Fer" /><div className="mx-auto max-w-3xl"><Link href={`/fer?student=${studentId}`} className="text-sm text-accent-soft">← Volver al cliente</Link><h1 className="mt-4 text-3xl font-black uppercase">Progreso de {student.name}</h1><ProgressView studentId={studentId} assignmentId={assignment.id} role="coach" /></div></main>;
+  return <main className="admin-workspace mx-auto min-h-screen w-full max-w-5xl px-5 pb-20 pt-5 sm:px-8 sm:pt-8"><BrandHeader view="Fer" /><div className="mx-auto max-w-3xl"><Link href={`/fer?student=${studentId}`} className="text-sm text-accent-soft">← Volver al cliente</Link><h1 className="mt-4 text-2xl font-bold leading-tight">Progreso de {student.name}</h1><ProgressView studentId={studentId} assignmentId={assignment.id} role="coach" /></div></main>;
 }
