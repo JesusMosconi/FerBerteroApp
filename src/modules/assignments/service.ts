@@ -70,7 +70,8 @@ export async function assignTemplate(input:unknown) {
   const client = await pool().connect();
   try {
     await client.query("BEGIN");
-    const assignment = await client.query<{id:number}>("INSERT INTO assignments(student_id,template_id) SELECT $1,$2 WHERE EXISTS(SELECT 1 FROM students WHERE id=$1) AND EXISTS(SELECT 1 FROM routine_templates t JOIN template_days d ON d.template_id=t.id JOIN template_blocks b ON b.day_id=d.id JOIN template_exercises e ON e.block_id=b.id WHERE t.id=$2) ON CONFLICT(student_id,template_id) DO NOTHING RETURNING id",[studentId,templateId]);
+    await client.query("SELECT id FROM students WHERE id=$1 FOR UPDATE", [studentId]);
+    const assignment = await client.query<{id:number}>("INSERT INTO assignments(student_id,template_id,mesocycle_number) SELECT $1,$2,COALESCE((SELECT ((current_week-1)/5)+1 FROM student_programs WHERE student_id=$1),1) WHERE EXISTS(SELECT 1 FROM students WHERE id=$1) AND EXISTS(SELECT 1 FROM routine_templates t JOIN template_days d ON d.template_id=t.id JOIN template_blocks b ON b.day_id=d.id JOIN template_exercises e ON e.block_id=b.id WHERE t.id=$2) ON CONFLICT DO NOTHING RETURNING id",[studentId,templateId]);
     if (!assignment.rowCount) throw new Error("Assignment already exists, template is empty, or selection is invalid");
     const aid = assignment.rows[0].id;
     const days = await client.query<{id:number;weekday:number;title:string}>("SELECT id,weekday,title FROM template_days WHERE template_id=$1 ORDER BY weekday",[templateId]);
@@ -113,4 +114,4 @@ export async function updateExercise(input:unknown) {
   finally { client.release(); }
 }
 
-export async function getStudentAssignment(studentId:number) { return (await pool().query<{id:number;template_name:string}>("SELECT a.id,t.name AS template_name FROM assignments a JOIN routine_templates t ON t.id=a.template_id WHERE a.student_id=$1 ORDER BY a.created_at DESC LIMIT 1",[studentId])).rows[0]??null; }
+export async function getStudentAssignment(studentId:number) { return (await pool().query<{id:number;template_name:string}>("SELECT a.id,t.name AS template_name FROM assignments a JOIN routine_templates t ON t.id=a.template_id LEFT JOIN student_programs p ON p.student_id=a.student_id WHERE a.student_id=$1 AND a.mesocycle_number=COALESCE(((p.current_week-1)/5)+1,1) ORDER BY a.created_at DESC,a.id DESC LIMIT 1",[studentId])).rows[0]??null; }

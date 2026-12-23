@@ -30,7 +30,9 @@ export async function changePasswordAction(form: FormData) {
 
 export async function createClientAction(form: FormData) {
   await requireCoach();
-  try { await createClientAccount({ name: form.get("name"), username: form.get("username"), temporaryPassword: form.get("temporaryPassword") }); }
+  const mesocycle = Number(form.get("mesocycle"));
+  const localWeek = Number(form.get("localWeek"));
+  try { await createClientAccount({ name: form.get("name"), username: form.get("username"), temporaryPassword: form.get("temporaryPassword"), goalId: form.get("goalId"), programWeek: (mesocycle - 1) * 5 + localWeek }); }
   catch { redirect("/fer/clientes?error=create"); }
   revalidatePath("/fer/clientes");
   revalidatePath("/fer");

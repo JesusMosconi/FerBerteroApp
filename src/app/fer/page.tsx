@@ -14,13 +14,15 @@ import { requireCoach } from "@/modules/auth/session";
 import { listTechniques } from "@/modules/techniques/service";
 import { assignStudentGoalAction } from "@/app/fer/goal-actions";
 import { getEffectiveGoalDefinition, listGoals } from "@/modules/goals/service";
+import { getProgramPosition, localWeek } from "@/modules/program/service";
+import { ProgramOverview } from "@/components/program-overview";
+import { advanceProgramWeekAction, setProgramPositionAction } from "@/app/fer/program-actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function FerPage({ searchParams }: { searchParams: Promise<{ student?: string; day?: string; week?: string; edit?: string; q?: string; page?: string }> }) {
   await requireCoach();
   const params = await searchParams;
-  const week = weekInput.safeParse(params.week).success ? weekInput.parse(params.week) : 1;
   const students = await listStudents();
   const adherence = await getCoachAdherence();
   const goals = await listGoals();
@@ -28,6 +30,8 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
   const techniques = await listTechniques();
   const catalog = await listCatalogExercises();
   const chosen = students.find(student => student.id === Number(params.student)) ?? students[0];
+  const program = chosen ? await getProgramPosition(chosen.id) : null;
+  const week = weekInput.safeParse(params.week).success ? weekInput.parse(params.week) : program ? localWeek(program.current_week) : 1;
   const assignment = chosen ? await getStudentAssignment(chosen.id) : null;
   const days = assignment ? await getAssignmentDays(assignment.id, week) : [];
   const day = days.find(item => item.weekday === Number(params.day)) ?? days[0];
@@ -50,6 +54,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
             <section className="card p-4 sm:p-5">
               <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Alumno seleccionado</p>
               <h2 className="mt-1 text-xl font-bold">{chosen.name}</h2>
+              {program ? <><ProgramOverview week={program.current_week} goalName={studentGoal?.goal_name} /><form action={advanceProgramWeekAction} className="mt-3"><input type="hidden" name="studentId" value={chosen.id} /><button className="btn btn-secondary text-sm" disabled={program.current_week >= 15}>Avanzar a la semana siguiente</button></form>{program.current_week % 5 === 0 && program.current_week < 15 && <p className="mt-2 text-xs text-muted">Al avanzar de mesociclo, asigná la rutina de la nueva etapa manualmente.</p>}</> : <form action={setProgramPositionAction} className="mt-4 grid gap-2"><input type="hidden" name="studentId" value={chosen.id} /><label className="text-sm">Incorporar al programa de 15 semanas<select className="field mt-1" name="week">{[1, 2, 3].flatMap(mesocycle => [1, 2, 3, 4, 5].map(local => <option key={`${mesocycle}-${local}`} value={(mesocycle - 1) * 5 + local}>Mesociclo {mesocycle} · semana {local}</option>))}</select></label><button className="btn btn-secondary">Guardar posición inicial</button></form>}
               {studentGoal && <p className="mt-3 text-sm text-muted"><strong>Objetivo:</strong> {studentGoal.goal_name}</p>}
               {assignment && <div className="mt-1 flex items-center gap-2 text-sm text-muted"><p className="flex-1"><strong>Rutina:</strong> {assignment.template_name} · copia editable independiente</p><a href="#personalizar-rutina" className="icon-button" aria-label="Editar rutina del alumno" title="Editar rutina del alumno">✎</a></div>}
               <details className="mt-4 border-t border-line pt-4"><summary className="cursor-pointer text-sm font-bold text-accent-soft">{studentGoal ? "✎ Editar objetivo" : "+ Elegir objetivo"}</summary>
@@ -116,7 +121,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
               <h2 className="text-lg font-black uppercase">Seguimiento</h2>
               {completions.length ? <ul className="mt-3 space-y-2">{completions.map((completion, index) => <li key={index} className="rounded-lg border border-line bg-panel-raised p-3 text-sm"><strong className="text-accent-soft">Semana {completion.week_number} · {weekdayNames[completion.weekday]} planificado</strong><span className="mt-1 block text-muted">{completion.title} · realizado el {completion.performed_on} · {completion.done_count ? `${completion.done_count}/${completion.total_count} ejercicios registrados` : "sin detalle de ejercicios"} · {completion.finalized_at ? "día cerrado" : "en curso"}</span></li>)}</ul> : <p className="mt-3 text-sm text-muted">Todavía no hay entrenamientos completados.</p>}
             </section>
-          </> : <CoachClientOverview student={chosen} assignmentId={assignment?.id ?? null} goalName={studentGoal?.goal_name ?? null} />)}
+          </> : <>{program && <ProgramOverview week={program.current_week} goalName={studentGoal?.goal_name} />}<CoachClientOverview student={chosen} assignmentId={assignment?.id ?? null} goalName={studentGoal?.goal_name ?? null} /></>)}
         </div>
       </div>
     </div>

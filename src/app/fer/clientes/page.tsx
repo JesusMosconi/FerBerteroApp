@@ -5,12 +5,13 @@ import { BrandHeader } from "@/components/brand-header";
 import { ConfirmAction } from "@/components/inline-management";
 import { listClientAccounts } from "@/modules/auth/service";
 import { requireCoach } from "@/modules/auth/session";
+import { listGoals } from "@/modules/goals/service";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requireCoach();
-  const [accounts, params] = await Promise.all([listClientAccounts(), searchParams]);
+  const [accounts, params, goals] = await Promise.all([listClientAccounts(), searchParams, listGoals()]);
   const active = accounts.filter(account => !account.disabled_at);
   const disabled = accounts.filter(account => account.disabled_at);
   return <main className="admin-workspace mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
@@ -32,6 +33,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           <label className="text-sm">Nombre<input className="field mt-1" name="name" minLength={2} maxLength={120} required /></label>
           <label className="text-sm">Usuario<input className="field mt-1" name="username" pattern="[A-Za-z0-9._-]{3,32}" minLength={3} maxLength={32} required /></label>
           <label className="text-sm">Contraseña temporal<input className="field mt-1" name="temporaryPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+          <label className="text-sm">Objetivo<select className="field mt-1" name="goalId" required><option value="">Seleccioná un objetivo</option>{goals.map(goal => <option key={goal.id} value={goal.id}>{goal.name}</option>)}</select></label>
+          <label className="text-sm">Mesociclo actual<select className="field mt-1" name="mesocycle" defaultValue="1">{[1, 2, 3].map(number => <option key={number} value={number}>{number}</option>)}</select></label>
+          <label className="text-sm">Semana actual del mesociclo<select className="field mt-1" name="localWeek" defaultValue="1">{[1, 2, 3, 4, 5].map(number => <option key={number} value={number}>{number}</option>)}</select></label>
           <PendingButton className="btn btn-primary" >Crear cliente</PendingButton>
         </form>
       </details>

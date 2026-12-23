@@ -72,9 +72,15 @@ export async function getStudentCompletions(studentId: number) {
 }
 
 export async function getStudentProgress(studentId: number, assignmentId: number) {
-  const plannedDays = Number((await pool().query<{ total: number }>("SELECT COUNT(*)::int AS total FROM assignment_days d JOIN assignments a ON a.id=d.assignment_id WHERE a.id=$1 AND a.student_id=$2", [assignmentId, studentId])).rows[0]?.total ?? 0);
+  const eligibleDaysQuery = `SELECT d.id FROM assignment_days d JOIN assignments a ON a.id=d.assignment_id
+    LEFT JOIN student_programs p ON p.student_id=a.student_id
+    WHERE a.id=$1 AND a.student_id=$2
+      AND (p.entry_week IS NULL OR a.mesocycle_number > ((p.entry_week-1)/5)+1
+        OR (a.mesocycle_number = ((p.entry_week-1)/5)+1 AND d.week_number >= ((p.entry_week-1)%5)+1))`;
+  const eligibleDays = (await pool().query<{ id: number }>(eligibleDaysQuery, [assignmentId, studentId])).rows;
+  const plannedDays = eligibleDays.length;
   const sessions = (await getStudentCompletions(studentId)).filter(item => item.assignment_day_id > 0);
-  const assignedDays = new Set((await pool().query<{ id: number }>("SELECT d.id FROM assignment_days d JOIN assignments a ON a.id=d.assignment_id WHERE a.id=$1 AND a.student_id=$2", [assignmentId, studentId])).rows.map(row => row.id));
+  const assignedDays = new Set(eligibleDays.map(row => row.id));
   const currentSessions = sessions.filter(item => assignedDays.has(item.assignment_day_id));
   const closedDays = new Set(currentSessions.filter(item => item.finalized_at).map(item => item.assignment_day_id)).size;
   const detailedSessions = currentSessions.filter(item => item.done_count > 0);
@@ -84,5 +90,17 @@ export async function getStudentProgress(studentId: number, assignmentId: number
 }
 
 export async function getCoachAdherence() {
-  return (await pool().query<{ student_id: number; name: string; planned_days: number; closed_days: number }>("WITH latest AS (SELECT DISTINCT ON (student_id) id,student_id FROM assignments ORDER BY student_id,created_at DESC,id DESC) SELECT s.id AS student_id,s.name,COUNT(DISTINCT d.id)::int AS planned_days,COUNT(DISTINCT d.id) FILTER (WHERE c.finalized_at IS NOT NULL)::int AS closed_days FROM students s LEFT JOIN latest a ON a.student_id=s.id LEFT JOIN assignment_days d ON d.assignment_id=a.id LEFT JOIN completions c ON c.assignment_day_id=d.id GROUP BY s.id,s.name ORDER BY s.name")).rows;
+  return (await pool().query<{ student_id: number; name: string; planned_days: number; closed_days: number }>(`WITH latest AS (
+    SELECT DISTINCT ON (a.student_id) a.id,a.student_id,a.mesocycle_number
+    FROM assignments a LEFT JOIN student_programs p ON p.student_id=a.student_id
+    WHERE a.mesocycle_number=COALESCE(((p.current_week-1)/5)+1,1)
+    ORDER BY a.student_id,a.created_at DESC,a.id DESC
+  ) SELECT s.id AS student_id,s.name,COUNT(DISTINCT d.id)::int AS planned_days,
+    COUNT(DISTINCT d.id) FILTER (WHERE c.finalized_at IS NOT NULL)::int AS closed_days
+    FROM students s LEFT JOIN student_programs p ON p.student_id=s.id
+    LEFT JOIN latest a ON a.student_id=s.id
+    LEFT JOIN assignment_days d ON d.assignment_id=a.id AND
+      (p.entry_week IS NULL OR a.mesocycle_number > ((p.entry_week-1)/5)+1
+       OR (a.mesocycle_number = ((p.entry_week-1)/5)+1 AND d.week_number >= ((p.entry_week-1)%5)+1))
+    LEFT JOIN completions c ON c.assignment_day_id=d.id GROUP BY s.id,s.name ORDER BY s.name`)).rows;
 }

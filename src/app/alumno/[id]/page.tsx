@@ -14,6 +14,8 @@ import { ConfirmAction } from "@/components/inline-management";
 import { isActivationBlock } from "@/modules/tracking/activation";
 import { parseRestSeconds, youtubeThumbnailUrl } from "@/modules/exercises/media";
 import { ExerciseResultForms } from "@/components/exercise-result-forms";
+import { getProgramPosition, localWeek } from "@/modules/program/service";
+import { ProgramOverview } from "@/components/program-overview";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +27,11 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   const { id } = await params;
   await requireClient(Number(id));
   const query = await searchParams;
-  const week = weekInput.safeParse(query.week).success ? weekInput.parse(query.week) : 1;
   const student = await getStudent(Number(id));
   if (!student) notFound();
   const goal = await getStudentGoal(student.id);
+  const program = await getProgramPosition(student.id);
+  const week = weekInput.safeParse(query.week).success ? weekInput.parse(query.week) : program ? localWeek(program.current_week) : 1;
   const assignment = await getStudentAssignment(student.id);
   const days = assignment ? await getAssignmentDays(assignment.id, week) : [];
   const today = new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Buenos_Aires", weekday: "long" }).format(new Date());
@@ -47,6 +50,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
       <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Tu entrenamiento</h1>
       <p className="mt-3 text-sm text-muted">{assignment?.template_name ?? "Tu rutina aparecerá cuando Fer la asigne."}</p>
       {goal && <section className="card mt-4 p-4" aria-label="Tu objetivo"><p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Tu objetivo</p><h2 className="mt-1 text-lg font-black">{goal.goal_name}</h2><p className="mt-2 text-sm leading-relaxed text-muted">{getEffectiveGoalDefinition(goal)}</p></section>}
+      {program && <ProgramOverview week={program.current_week} goalName={goal?.goal_name} />}
       <nav className="mt-4 flex items-center gap-4 text-xs font-semibold text-accent-soft"><a href="/change-password">Cambiar contraseña</a><ConfirmAction label="Cerrar sesión" message="¿Querés cerrar tu sesión ahora?" action={logoutAction} hidden={{}} triggerText="⎋ Cerrar sesión" danger /></nav>
       <Link href={`/alumno/${student.id}/progreso`} className="btn btn-secondary mt-4 text-sm">Ver mi progreso</Link>
 

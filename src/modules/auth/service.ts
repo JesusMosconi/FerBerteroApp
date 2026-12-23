@@ -7,7 +7,7 @@ const scrypt = promisify(scryptCallback);
 const username = z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,32}$/);
 const password = z.string().min(12).max(128);
 const id = z.coerce.number().int().positive();
-export const accountInput = z.object({ name: z.string().trim().min(2).max(120), username, temporaryPassword: password });
+export const accountInput = z.object({ name: z.string().trim().min(2).max(120), username, temporaryPassword: password, goalId: id.optional(), programWeek: z.coerce.number().int().min(1).max(15).optional() }).refine(data => (data.goalId === undefined) === (data.programWeek === undefined));
 export const loginInput = z.object({ username, password: z.string().min(1).max(128) });
 export const passwordChangeInput = z.object({ currentPassword: z.string().min(1), newPassword: password });
 
@@ -37,6 +37,11 @@ export async function createClientAccount(input: unknown): Promise<void> {
     await client.query("BEGIN");
     const student = await client.query<{ id: number }>("INSERT INTO students(name) VALUES($1) RETURNING id", [data.name]);
     await client.query("INSERT INTO auth_accounts(student_id,role,username,password_hash,must_change_password) VALUES($1,'client',$2,$3,true)", [student.rows[0].id, data.username, hash]);
+    if (data.goalId !== undefined && data.programWeek !== undefined) {
+      const goal = await client.query("INSERT INTO student_goals(student_id,goal_id) SELECT $1,id FROM goals WHERE id=$2 RETURNING student_id", [student.rows[0].id, data.goalId]);
+      if (!goal.rowCount) throw new Error("Goal not found");
+      await client.query("INSERT INTO student_programs(student_id,current_week,entry_week) VALUES($1,$2,$2)", [student.rows[0].id, data.programWeek]);
+    }
     await client.query("COMMIT");
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
