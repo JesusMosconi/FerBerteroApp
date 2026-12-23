@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { accountInput } from "../src/modules/auth/service";
 import { programContent } from "../src/modules/program/content";
-import { localWeek, mesocycleForWeek, positionInput, weekInput } from "../src/modules/program/service";
+import { advanceInput, advanceProgramWeek, localWeek, mesocycleForWeek, positionInput, weekInput } from "../src/modules/program/service";
 
 test("program maps fifteen weeks to three consecutive mesocycles", () => {
   assert.deepEqual([1, 5, 6, 10, 11, 15].map(week => [mesocycleForWeek(week), localWeek(week)]),
@@ -16,6 +16,8 @@ test("program position accepts only valid weeks and student ids", () => {
   assert.equal(weekInput.safeParse(0).success, false);
   assert.equal(weekInput.safeParse(16).success, false);
   assert.equal(positionInput.safeParse({ studentId: 0, week: 1 }).success, false);
+  assert.deepEqual(advanceInput.parse({ studentId: "7", expectedWeek: "5" }), { studentId: 7, expectedWeek: 5 });
+  assert.equal(advanceInput.safeParse({ studentId: "7" }).success, false);
 });
 
 test("client creation accepts a goal and entry week together without breaking legacy input", () => {
@@ -31,4 +33,26 @@ test("goal-specific guidance is shown only when Fer supplied it", () => {
   assert.match(programContent(8, "Resistencia").goalWeekFocus ?? "", /menos tiempo/);
   assert.equal(programContent(8, "Fuerza/Potencia").goalFocus, null);
   assert.equal(programContent(8, "Fuerza/Potencia").goalWeekFocus, null);
+});
+
+test("a retried manual advance keeps the original expected week", async () => {
+  const originalUrl = process.env.DATABASE_URL;
+  const globalPool = globalThis as unknown as { ferPool?: unknown };
+  const originalPool = globalPool.ferPool;
+  const calls: unknown[][] = [];
+  process.env.DATABASE_URL = "postgresql://unused/unused";
+  globalPool.ferPool = { query: async (sql: string, args: unknown[]) => {
+    assert.match(sql, /current_week=\$2/);
+    calls.push(args);
+    return { rowCount: calls.length === 1 ? 1 : 0 };
+  } };
+  try {
+    assert.equal(await advanceProgramWeek({ studentId: 7, expectedWeek: 5 }), true);
+    assert.equal(await advanceProgramWeek({ studentId: 7, expectedWeek: 5 }), false);
+    assert.deepEqual(calls, [[7, 5], [7, 5]]);
+  } finally {
+    globalPool.ferPool = originalPool;
+    if (originalUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = originalUrl;
+  }
 });

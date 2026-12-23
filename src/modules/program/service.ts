@@ -4,6 +4,7 @@ import { z } from "zod";
 const id = z.coerce.number().int().positive();
 export const weekInput = z.coerce.number().int().min(1).max(15);
 export const positionInput = z.object({ studentId: id, week: weekInput });
+export const advanceInput = z.object({ studentId: id, expectedWeek: weekInput });
 
 export function mesocycleForWeek(week: number) { return Math.floor((week - 1) / 5) + 1; }
 export function localWeek(week: number) { return ((week - 1) % 5) + 1; }
@@ -30,9 +31,9 @@ export async function setProgramPosition(input: unknown): Promise<void> {
   finally { client.release(); }
 }
 
-export async function advanceProgramWeek(studentIdInput: unknown): Promise<void> {
-  const studentId = id.parse(studentIdInput);
+export async function advanceProgramWeek(input: unknown): Promise<boolean> {
+  const { studentId, expectedWeek } = advanceInput.parse(input);
   const result = await pool().query(
-    "UPDATE student_programs SET current_week=current_week+1,updated_at=now() WHERE student_id=$1 AND current_week<15 RETURNING current_week", [studentId]);
-  if (!result.rowCount) throw new Error("Program is unavailable or already complete");
+    "UPDATE student_programs SET current_week=current_week+1,updated_at=now() WHERE student_id=$1 AND current_week=$2 AND current_week<15 RETURNING current_week", [studentId, expectedWeek]);
+  return !!result.rowCount;
 }

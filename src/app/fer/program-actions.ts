@@ -17,7 +17,7 @@ export async function setProgramPositionAction(form: FormData) {
 export async function advanceProgramWeekAction(form: FormData) {
   await requireCoach();
   const studentId = String(form.get("studentId") ?? "");
-  await advanceProgramWeek(studentId);
+  await advanceProgramWeek({ studentId, expectedWeek: form.get("expectedWeek") });
   revalidatePath("/fer");
   revalidatePath(`/alumno/${studentId}`);
   redirect(`/fer?student=${studentId}`);
