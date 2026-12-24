@@ -23,7 +23,7 @@ export function BrandHeader({view}:{view?:string}) {
   const pathname = usePathname();
   const studentPath = pathname.match(/^\/alumno\/\d+/)?.[0];
   const links = view === "Fer" ? [["Panel", "/fer"], ["Ejercicios", "/fer/ejercicios"], ["Plantillas", "/fer/plantillas"], ["Técnicas", "/fer/tecnicas"], ["Clientes", "/fer/clientes"], ["Contraseña", "/change-password"]] : [["Mi rutina", studentPath ?? "/"], ...(studentPath ? [["Mi progreso", `${studentPath}/progreso`]] : []), ["Contraseña", "/change-password"]];
-  return <header className={`sticky top-0 z-40 -mx-5 mb-6 border-b border-line bg-canvas/95 px-5 py-3 backdrop-blur sm:-mx-8 sm:px-8 ${view === "Fer" ? "coach-header" : ""}`}>
+  return <header className={`sticky top-0 z-40 -mx-5 mb-6 border-b border-line bg-canvas px-5 py-3 sm:-mx-8 sm:px-8 ${view === "Fer" ? "coach-header" : ""}`}>
     <div className="flex min-w-0 items-center justify-between gap-3">
     <Link href="/" className="flex min-w-0 items-center gap-2" aria-label="FerBerteroApp, inicio">
       <Image src="/imagenes/Logo-Manny.avif" alt="" width={68} height={46} priority className="h-11 w-16 shrink-0 object-contain" />
