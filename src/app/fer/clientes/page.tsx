@@ -6,6 +6,7 @@ import { ConfirmAction } from "@/components/inline-management";
 import { listClientAccounts } from "@/modules/auth/service";
 import { requireCoach } from "@/modules/auth/session";
 import { listGoals } from "@/modules/goals/service";
+import { ModalSelect } from "@/components/modal-select";
 
 export const dynamic = "force-dynamic";
 
@@ -33,9 +34,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           <label className="text-sm">Nombre<input className="field mt-1" name="name" minLength={2} maxLength={120} required /></label>
           <label className="text-sm">Usuario<input className="field mt-1" name="username" pattern="[A-Za-z0-9._-]{3,32}" minLength={3} maxLength={32} required /></label>
           <label className="text-sm">Contraseña temporal<input className="field mt-1" name="temporaryPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
-          <label className="text-sm">Objetivo<select className="field mt-1" name="goalId" required><option value="">Seleccioná un objetivo</option>{goals.map(goal => <option key={goal.id} value={goal.id}>{goal.name}</option>)}</select></label>
-          <label className="text-sm">Mesociclo actual<select className="field mt-1" name="mesocycle" defaultValue="1">{[1, 2, 3].map(number => <option key={number} value={number}>{number}</option>)}</select></label>
-          <label className="text-sm">Semana actual del mesociclo<select className="field mt-1" name="localWeek" defaultValue="1">{[1, 2, 3, 4, 5].map(number => <option key={number} value={number}>{number}</option>)}</select></label>
+          <ModalSelect name="goalId" label="Objetivo" options={goals.map(goal => ({ value: goal.id, label: goal.name }))} required />
+          <div className="grid gap-3 sm:grid-cols-2"><ModalSelect name="mesocycle" label="Mesociclo actual" defaultValue="1" options={[1, 2, 3].map(number => ({ value: number, label: `Mesociclo ${number}` }))} /><ModalSelect name="localWeek" label="Semana actual del mesociclo" defaultValue="1" options={[1, 2, 3, 4, 5].map(number => ({ value: number, label: `Semana ${number}` }))} /></div>
           <PendingButton className="btn btn-primary" >Crear cliente</PendingButton>
         </form>
       </details>

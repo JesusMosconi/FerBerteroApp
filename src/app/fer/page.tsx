@@ -16,6 +16,7 @@ import { assignStudentGoalAction } from "@/app/fer/goal-actions";
 import { getEffectiveGoalDefinition, listGoals } from "@/modules/goals/service";
 import { getProgramPosition, localWeek } from "@/modules/program/service";
 import { ProgramOverview } from "@/components/program-overview";
+import { ModalSelect } from "@/components/modal-select";
 import { advanceProgramWeekAction, setProgramPositionAction } from "@/app/fer/program-actions";
 
 export const dynamic = "force-dynamic";
@@ -54,17 +55,13 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
             <section className="card p-4 sm:p-5">
               <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Alumno seleccionado</p>
               <h2 className="mt-1 text-xl font-bold">{chosen.name}</h2>
-              {program ? <><ProgramOverview week={program.current_week} goalName={studentGoal?.goal_name} /><form action={advanceProgramWeekAction} className="mt-3"><input type="hidden" name="studentId" value={chosen.id} /><input type="hidden" name="expectedWeek" value={program.current_week} /><button className="btn btn-secondary text-sm" disabled={program.current_week >= 15}>Avanzar a la semana siguiente</button></form>{program.current_week % 5 === 0 && program.current_week < 15 && <p className="mt-2 text-xs text-muted">Al avanzar de mesociclo, asigná la rutina de la nueva etapa manualmente.</p>}</> : <form action={setProgramPositionAction} className="mt-4 grid gap-2"><input type="hidden" name="studentId" value={chosen.id} /><label className="text-sm">Incorporar al programa de 15 semanas<select className="field mt-1" name="week">{[1, 2, 3].flatMap(mesocycle => [1, 2, 3, 4, 5].map(local => <option key={`${mesocycle}-${local}`} value={(mesocycle - 1) * 5 + local}>Mesociclo {mesocycle} · semana {local}</option>))}</select></label><button className="btn btn-secondary">Guardar posición inicial</button></form>}
+              {program ? <><ProgramOverview week={program.current_week} goalName={studentGoal?.goal_name} /><form action={advanceProgramWeekAction} className="mt-3"><input type="hidden" name="studentId" value={chosen.id} /><input type="hidden" name="expectedWeek" value={program.current_week} /><button className="btn btn-secondary text-sm" disabled={program.current_week >= 15}>Avanzar a la semana siguiente</button></form>{program.current_week % 5 === 0 && program.current_week < 15 && <p className="mt-2 text-xs text-muted">Al avanzar de mesociclo, asigná la rutina de la nueva etapa manualmente.</p>}</> : <form action={setProgramPositionAction} className="mt-4 grid gap-2"><input type="hidden" name="studentId" value={chosen.id} /><p className="text-sm font-semibold">Incorporar al programa de 15 semanas</p><div className="grid gap-3 sm:grid-cols-2"><ModalSelect name="mesocycle" label="Mesociclo" defaultValue="1" options={[1, 2, 3].map(number => ({ value: number, label: `Mesociclo ${number}` }))} /><ModalSelect name="localWeek" label="Semana" defaultValue="1" options={[1, 2, 3, 4, 5].map(number => ({ value: number, label: `Semana ${number}` }))} /></div><button className="btn btn-secondary">Guardar posición inicial</button></form>}
               {studentGoal && <p className="mt-3 text-sm text-muted"><strong>Objetivo:</strong> {studentGoal.goal_name}</p>}
               {assignment && <div className="mt-1 flex items-center gap-2 text-sm text-muted"><p className="flex-1"><strong>Rutina:</strong> {assignment.template_name} · copia editable independiente</p><a href="#personalizar-rutina" className="icon-button" aria-label="Editar rutina del alumno" title="Editar rutina del alumno">✎</a></div>}
               <details className="mt-4 border-t border-line pt-4"><summary className="cursor-pointer text-sm font-bold text-accent-soft">{studentGoal ? "✎ Editar objetivo" : "+ Elegir objetivo"}</summary>
               <form action={assignStudentGoalAction} className="mt-3 grid gap-3 sm:max-w-lg">
                 <input type="hidden" name="studentId" value={chosen.id} />
-                <label className="text-sm font-semibold" htmlFor="goalId">Objetivo</label>
-                <select id="goalId" name="goalId" className="field" defaultValue={goals.some(goal => goal.id === studentGoal?.goal_id) ? studentGoal!.goal_id : ""} required>
-                  <option value="" disabled>Seleccioná un objetivo</option>
-                  {goals.map(goal => <option key={goal.id} value={goal.id}>{goal.name}</option>)}
-                </select>
+                <ModalSelect name="goalId" label="Objetivo" defaultValue={goals.some(goal => goal.id === studentGoal?.goal_id) ? studentGoal!.goal_id : ""} options={goals.map(goal => ({ value: goal.id, label: goal.name }))} required />
                 <details className="rounded-lg border border-line p-3 text-sm"><summary className="cursor-pointer font-semibold text-accent-soft">Ver definiciones de objetivos</summary><ul className="mt-3 space-y-2 text-muted">{goals.map(goal => <li key={goal.id}><strong className="text-ink">{goal.name}:</strong> {goal.default_definition}</li>)}</ul></details>
                 <label className="text-sm font-semibold" htmlFor="definitionOverride">Definición personalizada (opcional)</label>
                 <textarea id="definitionOverride" name="definitionOverride" className="field" maxLength={1000} defaultValue={studentGoal?.definition_override ?? ""} placeholder="Dejá vacío para usar la definición predeterminada" />
@@ -75,8 +72,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
                 <details className="mt-4"><summary className="cursor-pointer text-sm font-bold text-accent-soft">+ Elegir plantilla</summary>
                 <form action={assignAction} className="mt-5 grid gap-3 sm:max-w-sm">
                   <input type="hidden" name="studentId" value={chosen.id} />
-                  <label className="text-sm font-semibold" htmlFor="templateId">Asignar plantilla</label>
-                  <select id="templateId" name="templateId" className="field" required>{templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select>
+                  <ModalSelect name="templateId" label="Plantilla" options={templates.map(template => ({ value: template.id, label: template.name }))} required />
                   <PendingButton className="btn btn-primary w-full" >Asignar rutina</PendingButton>
                 </form></details> : <p className="mt-3 text-sm text-muted">Creá una plantilla con al menos un ejercicio antes de asignarla.</p>}
             </section>
