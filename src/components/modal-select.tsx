@@ -33,7 +33,7 @@ export function ModalSelect({ name, label, options, defaultValue, required = fal
     <dialog ref={dialog} className={compact ? "selection-dialog selection-dialog-compact" : "selection-dialog"} aria-label={label} onClick={event => { if (event.target === dialog.current) dialog.current?.close(); }}>
       <div className="selection-dialog-content">
         <div className="selection-dialog-heading"><h2>{label}</h2><button type="button" aria-label="Cerrar" onClick={() => dialog.current?.close()}>×</button></div>
-        <div className="selection-options">{options.map(option => <button type="button" key={option.value} className={String(option.value) === value ? "selection-option selected" : "selection-option"} onClick={() => { setValue(String(option.value)); dialog.current?.close(); }}>{option.label}<span aria-hidden="true">{String(option.value) === value ? "✓" : ""}</span></button>)}</div>
+        <div className="selection-options">{options.map(option => <button type="button" key={option.value} className={String(option.value) === value ? "selection-option selected" : "selection-option"} aria-pressed={String(option.value) === value} onClick={() => { setValue(String(option.value)); dialog.current?.close(); }}>{option.label}</button>)}</div>
       </div>
     </dialog>
   </div>;

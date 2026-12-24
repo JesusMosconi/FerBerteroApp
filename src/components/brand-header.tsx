@@ -4,7 +4,7 @@ import { ConfirmAction } from "@/components/inline-management";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { logoutAction } from "@/app/auth-actions";
 
 const navigationIcons: Record<string, string> = {
@@ -20,6 +20,12 @@ const navigationIcons: Record<string, string> = {
 
 export function BrandHeader({view}:{view?:string}) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [open]);
   const pathname = usePathname();
   const studentPath = pathname.match(/^\/alumno\/\d+/)?.[0];
   const links = view === "Fer" ? [["Panel", "/fer"], ["Ejercicios", "/fer/ejercicios"], ["Plantillas", "/fer/plantillas"], ["Técnicas", "/fer/tecnicas"], ["Clientes", "/fer/clientes"], ["Contraseña", "/change-password"]] : [["Mi rutina", studentPath ?? "/"], ...(studentPath ? [["Mi progreso", `${studentPath}/progreso`]] : []), ["Contraseña", "/change-password"]];
