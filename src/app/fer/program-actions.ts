@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireCoach } from "@/modules/auth/session";
-import { advanceProgramWeek, setProgramPosition } from "@/modules/program/service";
+import { requireClient, requireCoach } from "@/modules/auth/session";
+import { advanceProgramWeek, editProgramWeek, setProgramPosition, weekInput } from "@/modules/program/service";
 
 export async function setProgramPositionAction(form: FormData) {
   await requireCoach();
@@ -17,11 +17,25 @@ export async function setProgramPositionAction(form: FormData) {
   redirect(`/fer?student=${studentId}`);
 }
 
-export async function advanceProgramWeekAction(form: FormData) {
+export async function editProgramWeekAction(form: FormData) {
   await requireCoach();
   const studentId = String(form.get("studentId") ?? "");
-  await advanceProgramWeek({ studentId, expectedWeek: form.get("expectedWeek") });
+  const current = weekInput.parse(form.get("expectedWeek"));
+  const part = Number(form.get("part"));
+  const value = Number(form.get("value"));
+  if (!Number.isInteger(value) || !((part === 5 && value >= 1 && value <= 5) || (part === 3 && value >= 1 && value <= 3))) throw new Error("Invalid program position");
+  const week = part === 5 ? (Math.floor((current - 1) / 5) * 5 + value) : ((value - 1) * 5 + ((current - 1) % 5) + 1);
+  if (!await editProgramWeek({ studentId, expectedWeek: current, week })) throw new Error("Program position changed or precedes the entry week");
   revalidatePath("/fer");
   revalidatePath(`/alumno/${studentId}`);
   redirect(`/fer?student=${studentId}`);
+}
+
+export async function advanceProgramWeekAction(form: FormData) {
+  const studentId = Number(form.get("studentId"));
+  await requireClient(studentId);
+  await advanceProgramWeek({ studentId, expectedWeek: form.get("expectedWeek") });
+  revalidatePath("/fer");
+  revalidatePath(`/alumno/${studentId}`);
+  redirect(`/alumno/${studentId}`);
 }

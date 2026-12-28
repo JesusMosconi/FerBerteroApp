@@ -16,6 +16,7 @@ import { parseRestSeconds, youtubeThumbnailUrl } from "@/modules/exercises/media
 import { ExerciseResultForms } from "@/components/exercise-result-forms";
 import { getProgramPosition, localWeek } from "@/modules/program/service";
 import { ProgramOverview } from "@/components/program-overview";
+import { advanceProgramWeekAction } from "@/app/fer/program-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
       <p className="mt-3 text-sm text-muted">{assignment?.template_name ?? "Tu rutina aparecerá cuando Fer la asigne."}</p>
       {goal && <section className="card mt-4 p-4" aria-label="Tu objetivo"><p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Tu objetivo</p><h2 className="mt-1 text-lg font-black">{goal.goal_name}</h2><p className="mt-2 text-sm leading-relaxed text-muted">{getEffectiveGoalDefinition(goal)}</p></section>}
       {program && <ProgramOverview week={program.current_week} goalName={goal?.goal_name} />}
+      {program && program.current_week < 15 && <ConfirmAction label="Avanzar a la semana siguiente" message={`¿Confirmás el avance de la semana ${program.current_week} a la ${program.current_week + 1}? Tu historial se conservará.`} action={advanceProgramWeekAction} hidden={{ studentId: student.id, expectedWeek: program.current_week }} triggerText="Avanzar a la semana siguiente" />}
       <nav className="mt-4 flex items-center gap-4 text-xs font-semibold text-accent-soft"><a href="/change-password">Cambiar contraseña</a><ConfirmAction label="Cerrar sesión" message="¿Querés cerrar tu sesión ahora?" action={logoutAction} hidden={{}} triggerText="⎋ Cerrar sesión" danger /></nav>
       <Link href={`/alumno/${student.id}/progreso`} className="btn btn-secondary mt-4 text-sm">Ver mi progreso</Link>
 

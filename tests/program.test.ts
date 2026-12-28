@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { accountInput } from "../src/modules/auth/service";
 import { programContent } from "../src/modules/program/content";
-import { advanceInput, advanceProgramWeek, localWeek, mesocycleForWeek, positionInput, weekInput } from "../src/modules/program/service";
+import { advanceInput, advanceProgramWeek, editPositionInput, editProgramWeek, localWeek, mesocycleForWeek, positionInput, weekInput } from "../src/modules/program/service";
 
 test("program maps fifteen weeks to three consecutive mesocycles", () => {
   assert.deepEqual([1, 5, 6, 10, 11, 15].map(week => [mesocycleForWeek(week), localWeek(week)]),
@@ -18,6 +18,26 @@ test("program position accepts only valid weeks and student ids", () => {
   assert.equal(positionInput.safeParse({ studentId: 0, week: 1 }).success, false);
   assert.deepEqual(advanceInput.parse({ studentId: "7", expectedWeek: "5" }), { studentId: 7, expectedWeek: 5 });
   assert.equal(advanceInput.safeParse({ studentId: "7" }).success, false);
+  assert.equal(editPositionInput.safeParse({ studentId: 7, expectedWeek: 5, week: 16 }).success, false);
+});
+
+test("coach edits preserve the entry boundary and reject a stale position", async () => {
+  const originalUrl = process.env.DATABASE_URL;
+  const globalPool = globalThis as unknown as { ferPool?: unknown };
+  const originalPool = globalPool.ferPool;
+  process.env.DATABASE_URL = "postgresql://unused/unused";
+  globalPool.ferPool = { query: async (sql: string, args: unknown[]) => {
+    assert.match(sql, /current_week=\$2 AND entry_week<=\$3/);
+    assert.deepEqual(args, [7, 8, 9]);
+    return { rowCount: 0 };
+  } };
+  try {
+    assert.equal(await editProgramWeek({ studentId: 7, expectedWeek: 8, week: 9 }), false);
+  } finally {
+    globalPool.ferPool = originalPool;
+    if (originalUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = originalUrl;
+  }
 });
 
 test("client creation accepts a goal and entry week together without breaking legacy input", () => {

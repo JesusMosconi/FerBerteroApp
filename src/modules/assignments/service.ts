@@ -114,4 +114,10 @@ export async function updateExercise(input:unknown) {
   finally { client.release(); }
 }
 
-export async function getStudentAssignment(studentId:number) { return (await pool().query<{id:number;template_name:string}>("SELECT a.id,t.name AS template_name FROM assignments a JOIN routine_templates t ON t.id=a.template_id LEFT JOIN student_programs p ON p.student_id=a.student_id WHERE a.student_id=$1 AND a.mesocycle_number=COALESCE(((p.current_week-1)/5)+1,1) ORDER BY a.created_at DESC,a.id DESC LIMIT 1",[studentId])).rows[0]??null; }
+export async function getStudentAssignment(studentId:number) { return (await pool().query<{id:number;template_id:number;template_name:string}>("SELECT a.id,a.template_id,t.name AS template_name FROM assignments a JOIN routine_templates t ON t.id=a.template_id LEFT JOIN student_programs p ON p.student_id=a.student_id WHERE a.student_id=$1 AND a.mesocycle_number=COALESCE(((p.current_week-1)/5)+1,1) ORDER BY a.created_at DESC,a.id DESC LIMIT 1",[studentId])).rows[0]??null; }
+
+export async function listStudentAssignments(studentId: number) {
+  return (await pool().query<{ id: number; template_id: number; template_name: string; mesocycle_number: number }>(
+    "SELECT a.id,a.template_id,t.name AS template_name,a.mesocycle_number FROM assignments a JOIN routine_templates t ON t.id=a.template_id WHERE a.student_id=$1 ORDER BY a.created_at DESC,a.id DESC",
+    [studentId])).rows;
+}
