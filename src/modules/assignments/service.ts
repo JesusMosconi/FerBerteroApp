@@ -6,6 +6,7 @@ const id = z.coerce.number().int().positive();
 export const assignmentInput = z.object({ studentId:id, templateId:id });
 export const exerciseInput = z.object({ id:id, studentId:id, name:z.string().trim().min(1).max(120), sets:z.union([z.literal(""),z.coerce.number().int().positive().max(100)]), prescription:z.string().trim().max(100), weight:z.string().trim().max(60), rpe:z.string().trim().max(60), rest:z.string().trim().max(60), comments:z.string().trim().max(500), description:z.string().trim().max(1000).optional(), instructions:z.string().trim().max(2000).optional(), techniqueId:z.union([z.literal(""),id]).optional(), partnerExerciseId:z.union([z.literal(""),id]).optional() });
 export const addAssignmentExerciseInput = z.object({ studentId:id, blockId:id, catalogExerciseId:id });
+export const removeAssignmentExerciseInput = z.object({ studentId:id, exerciseId:id });
 export const copyAssignmentDayInput = z.object({ studentId:id, sourceDayId:id, targetWeeks:z.array(z.coerce.number().int().min(1).max(5)).min(1).max(4) });
 
 export async function copyAssignmentDay(input: unknown): Promise<void> {
@@ -61,6 +62,33 @@ export async function addAssignmentExercise(input: unknown): Promise<number> {
     if (!result.rowCount) throw new Error("Catalog exercise unavailable or assignment day already started");
     await client.query("COMMIT");
     return result.rows[0].id;
+  } catch (error) { await client.query("ROLLBACK"); throw error; }
+  finally { client.release(); }
+}
+
+export async function removeAssignmentExercise(input: unknown): Promise<void> {
+  const { studentId, exerciseId } = removeAssignmentExerciseInput.parse(input);
+  const client = await pool().connect();
+  try {
+    await client.query("BEGIN");
+    const exercise = await client.query<{ day_id: number; block_id: number }>(
+      `SELECT d.id AS day_id,e.block_id FROM assignment_exercises e
+       JOIN assignment_blocks b ON b.id=e.block_id
+       JOIN assignment_days d ON d.id=b.day_id
+       JOIN assignments a ON a.id=d.assignment_id
+       WHERE e.id=$1 AND a.student_id=$2 AND a.id=(
+         SELECT recent.id FROM assignments recent
+         LEFT JOIN student_programs p ON p.student_id=recent.student_id
+         WHERE recent.student_id=$2 AND recent.mesocycle_number=COALESCE(((p.current_week-1)/5)+1,1)
+         ORDER BY recent.created_at DESC,recent.id DESC LIMIT 1)
+       FOR UPDATE OF d`, [exerciseId, studentId]);
+    if (!exercise.rowCount) throw new Error("Assignment exercise is unavailable");
+    const started = await client.query("SELECT id FROM completions WHERE assignment_day_id=$1 LIMIT 1", [exercise.rows[0].day_id]);
+    if (started.rowCount) throw new Error("This day has training records; no exercise was removed");
+    await client.query("UPDATE assignment_exercises SET technique_id=NULL,partner_exercise_id=NULL WHERE partner_exercise_id=$1 AND block_id=$2", [exerciseId, exercise.rows[0].block_id]);
+    const deleted = await client.query("DELETE FROM assignment_exercises WHERE id=$1 AND block_id=$2", [exerciseId, exercise.rows[0].block_id]);
+    if (!deleted.rowCount) throw new Error("Assignment exercise is unavailable");
+    await client.query("COMMIT");
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
 }

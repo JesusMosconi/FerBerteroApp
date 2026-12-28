@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { addAssignmentExercise, assignTemplate, copyAssignmentDay, updateExercise } from "@/modules/assignments/service";
+import { addAssignmentExercise, assignTemplate, copyAssignmentDay, removeAssignmentExercise, updateExercise } from "@/modules/assignments/service";
 import { completeDay, saveExerciseResult } from "@/modules/tracking/service";
 import { requireClient, requireCoach } from "@/modules/auth/session";
 
@@ -27,6 +27,15 @@ export async function addAssignmentExerciseAction(form: FormData) {
   const studentId = String(form.get("studentId") ?? "");
   await addAssignmentExercise(Object.fromEntries(form));
   revalidatePath("/fer");
+  redirect(`/fer?student=${studentId}&edit=1&week=${form.get("week") ?? 1}&day=${form.get("day")}`);
+}
+
+export async function removeAssignmentExerciseAction(form: FormData) {
+  await requireCoach();
+  const studentId = String(form.get("studentId") ?? "");
+  await removeAssignmentExercise({ studentId, exerciseId: form.get("exerciseId") });
+  revalidatePath("/fer");
+  revalidatePath(`/alumno/${studentId}`);
   redirect(`/fer?student=${studentId}&edit=1&week=${form.get("week") ?? 1}&day=${form.get("day")}`);
 }
 
