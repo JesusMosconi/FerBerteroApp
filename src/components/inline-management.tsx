@@ -1,6 +1,7 @@
 "use client";
 
 import { PendingButton } from "@/components/pending-button";
+import { TrashIcon } from "@/components/trash-icon";
 import { createPortal } from "react-dom";
 
 import { useState } from "react";
@@ -22,7 +23,7 @@ export function EditableTitle({ title, field, action, hidden, className = "" }: 
 export function ConfirmAction({ label, message, action, hidden, triggerText, danger = false }: { label: string; message: string; action: Action; hidden: Record<string, string | number>; triggerText?: string; danger?: boolean }) {
   const [confirming, setConfirming] = useState(false);
   return <>
-    <button className={triggerText ? `btn compact-action text-xs ${danger ? "logout-trigger" : "btn-secondary"}` : "icon-button icon-button-danger"} type="button" aria-label={label} title={label} onClick={() => setConfirming(true)}>{triggerText ?? "×"}</button>
+    <button className={triggerText ? `btn compact-action text-xs ${danger ? "logout-trigger" : "btn-secondary"}` : "icon-button icon-button-danger"} type="button" aria-label={label} title={label} onClick={() => setConfirming(true)}>{triggerText ?? <TrashIcon />}</button>
     {confirming && createPortal(<div className="confirm-backdrop" role="presentation" onClick={() => setConfirming(false)}><div className="confirm-panel" role="alertdialog" aria-modal="true" aria-label={label} onKeyDown={event => { if (event.key === "Escape") setConfirming(false); }} onClick={event => event.stopPropagation()}>
       <h2 className="text-lg font-black">{label}</h2><p className="mt-2 text-sm text-muted">{message}</p>
       <form action={action} className="mt-5 flex flex-wrap gap-2">{Object.entries(hidden).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}<PendingButton className="btn btn-primary">Confirmar</PendingButton><button className="btn btn-secondary" type="button" autoFocus onClick={() => setConfirming(false)}>Cancelar</button></form>

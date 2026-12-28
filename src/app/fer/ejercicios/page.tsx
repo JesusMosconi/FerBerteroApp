@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requireCoach();
   const [types, exercises, params] = await Promise.all([listWorkTypes(), listCatalogExercises(), searchParams]);
+  const groupedExercises = types.map(type => ({ type, items: exercises.filter(exercise => exercise.work_type_id === type.id) })).filter(group => group.items.length > 0);
   return <main className="admin-workspace mx-auto min-h-screen w-full max-w-5xl px-5 pb-16 pt-5 sm:px-8 sm:pt-8">
     <BrandHeader view="Fer" />
     <div className="mx-auto max-w-2xl">
@@ -25,7 +26,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       <section className="mt-7">
         <div className="flex items-end justify-between gap-3"><h2 className="text-lg font-black uppercase">Biblioteca</h2><span className="text-sm text-muted">{exercises.length} ejercicios</span></div>
         {exercises.length === 0 ? <p className="card mt-3 p-4 text-sm text-muted">Todavía no hay ejercicios. Creá el primero para usarlo en una plantilla.</p> :
-          <div className="mt-3 space-y-2">{exercises.map(exercise => <div key={exercise.id} className="card p-4"><div className="flex items-start gap-2"><details className="min-w-0 flex-1">
+          <div className="mt-5 space-y-7">{groupedExercises.map(({ type, items }) => <section key={type.id} aria-label={type.name}><div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-sm font-black uppercase tracking-wide text-accent-soft">{type.name}</h3><span className="text-xs font-bold text-muted">{items.length}</span></div><div className="space-y-2">{items.map(exercise => <div key={exercise.id} className="catalog-exercise-card card p-4"><div className="flex items-start gap-2"><details className="min-w-0 flex-1">
             <summary className="cursor-pointer text-sm font-bold">{exercise.name}<span className="mt-1 block text-xs font-normal text-accent-soft">{exercise.work_type_name}</span></summary>
             <form action={updateCatalogAction} className="mt-4 grid gap-3 border-t border-line pt-4">
               <input type="hidden" name="exerciseId" value={exercise.id} />
@@ -38,7 +39,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
               <label className="text-sm">Descanso predeterminado (segundos)<input name="defaultRestSeconds" className="field mt-1" type="number" min="0" max="3600" defaultValue={exercise.default_rest_seconds ?? ""} /></label>
               <PendingButton  className="btn btn-primary w-full">Guardar cambios</PendingButton>
             </form>
-          </details><ConfirmAction label={`Archivar ${exercise.name}`} message="Dejará de aparecer para plantillas nuevas. Las copias existentes se conservan." action={archiveCatalogAction} hidden={{ exerciseId: exercise.id }} /></div></div>)}</div>}
+          </details><ConfirmAction label={`Archivar ${exercise.name}`} message="Dejará de aparecer para plantillas nuevas. Las copias existentes se conservan." action={archiveCatalogAction} hidden={{ exerciseId: exercise.id }} /></div></div>)}</div></section>)}</div>}
       </section>
       <details className="card mt-6 p-4 sm:p-5"><summary className="cursor-pointer text-sm font-bold text-accent-soft">Crear nuevo ejercicio</summary>
         <h2 className="text-lg font-black uppercase">Nuevo ejercicio</h2>
