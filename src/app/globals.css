@@ -128,6 +128,39 @@ a { text-decoration: none; }
 .admin-workspace .card:not(.technique-card) .field { border-color: #c7c7d0; background: #f4f4f5; color: #171717; }
 .admin-workspace .card:not(.technique-card) .btn-secondary { border-color: #b5b5bf; background: #fff; color: #171717; }
 .admin-workspace .card:not(.technique-card) .btn-secondary:hover { border-color: #ff6b00; }
+.coach-student-card, .coach-routine-card { border-radius: 1.5rem; }
+.coach-student-heading { display: flex; align-items: center; gap: .75rem; padding-right: 7rem; }
+.coach-student-avatar { display: grid; width: 2.75rem; height: 2.75rem; flex: none; place-items: center; border-radius: 50%; background: #ff6b00; color: #171717; font-size: .8rem; font-weight: 900; }
+.coach-section-kicker { color: #a63c00; font-size: .68rem; font-weight: 900; letter-spacing: .07em; text-transform: uppercase; }
+.coach-student-pills { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .85rem; }
+.coach-student-pill { border-radius: 999px; padding: .3rem .7rem; background: #f2f2f4; font-size: .7rem; font-weight: 800; }
+.coach-student-pill-accent { background: #ffebe5; color: #a63c00; }
+.coach-student-controls { margin-top: .85rem; border-top: 1px solid #e4e4e7; padding-top: .85rem; }
+.coach-progress-link { position: absolute; top: 1rem; right: 1rem; border: 1px solid #d3d3db; border-radius: 999px; padding: .42rem .7rem; color: #171717; font-size: .68rem; font-weight: 800; }
+.coach-student-card { position: relative; }
+.coach-template-select { margin-top: .85rem; }
+.coach-goal-panel { overflow: hidden; margin-top: .85rem; border: 1px solid #d3d3db; border-radius: 1rem; }
+.coach-goal-panel > summary { cursor: pointer; padding: .85rem; color: #a63c00; font-size: .78rem; font-weight: 900; }
+.coach-goal-panel[open] > summary { border-bottom: 1px solid #dedee5; background: #f4f4f5; }
+.coach-goal-form { padding: .8rem; }
+.coach-tabs { display: flex; min-width: 0; gap: .2rem; overflow-x: auto; border-radius: 999px; padding: .25rem; background: #f2f2f4; }
+.coach-tab { display: grid; min-width: 3.4rem; min-height: 2.2rem; flex: 1 0 auto; place-items: center; border-radius: 999px; padding: .3rem .5rem; color: #52525b; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+.coach-tab-active { background: #ff6b00; color: #171717; }
+.coach-tabs-days .coach-tab { min-width: 2.8rem; }
+.coach-day-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: 1rem; border-bottom: 1px solid #dedee5; padding-bottom: .75rem; }
+.coach-day-heading h3 { border-left: 3px solid #ff6b00; padding-left: .6rem; font-size: .95rem; font-weight: 900; }
+.coach-day-heading span { flex: none; color: #52525b; font-size: .7rem; }
+.coach-routine-card .exercise-card { border-radius: 1.1rem; padding: .8rem; }
+.coach-routine-card .exercise-card[open] { border-color: #bfc0c7; }
+.coach-routine-card .exercise-card summary { min-height: 2.75rem; }
+.coach-routine-card .exercise-number { width: 2rem; height: 2rem; }
+.coach-exercise-form { margin-top: .8rem; }
+.coach-exercise-form label, .coach-goal-form label, .coach-exercise-form .modal-select-label { color: #52525b; font-size: .7rem; font-weight: 800; }
+.coach-exercise-form .field, .coach-goal-form .field { min-height: 2.5rem; margin-top: .25rem; font-size: .8rem; }
+.coach-exercise-form textarea, .coach-goal-form textarea { min-height: 3.5rem; }
+.coach-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.coach-exercise-actions { display: flex; justify-content: flex-end; margin-top: .5rem; border-top: 1px solid #dedee5; padding-top: .5rem; }
+@media (max-width: 380px) { .coach-student-heading { padding-right: 0; } .coach-progress-link { position: static; display: inline-block; margin-top: .6rem; } }
 .coach-client-list button:disabled { cursor: not-allowed; opacity: .4; }
 .coach-client-list, .coach-overview { background: #fff; color: #111; }
 .coach-search { min-height: 40px; border: 0; border-radius: 999px; padding: .6rem 1rem; background: #f4f4f5; color: #111; font-size: .8rem; }

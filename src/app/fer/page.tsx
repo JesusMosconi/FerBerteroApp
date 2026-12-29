@@ -59,62 +59,59 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
         <div className={`min-w-0 space-y-4 ${params.edit === "1" ? "" : "lg:max-w-2xl"}`}>
           {chosen && (params.edit === "1" ? <>
             <Link href={`/fer?student=${chosen.id}`} className="inline-block text-sm font-bold text-accent-soft">← Volver al resumen de {chosen.name}</Link>
-            <section className="card p-4 sm:p-5">
-              <p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Alumno seleccionado</p>
+            <section className="card coach-student-card p-4 sm:p-5">
               <ProgramEditPanel studentName={chosen.name} summary={<>
-              {program ? <p className="mt-2 text-xs text-muted">Mesociclo {mesocycleForWeek(program.current_week)} · Semana {localWeek(program.current_week)}</p> : <p className="mt-2 text-xs text-muted">Sin posición de programa</p>}
-              {studentGoal && <p className="mt-2 text-sm text-muted"><strong>Objetivo:</strong> {studentGoal.goal_name}</p>}
-              {assignment && <p className="mt-1 text-sm text-muted"><strong>Rutina:</strong> {assignment.template_name}</p>}
+              <div className="coach-student-pills"><span className="coach-student-pill">{program ? `Mesociclo ${mesocycleForWeek(program.current_week)} · Sem ${localWeek(program.current_week)}` : "Sin posición de programa"}</span>{studentGoal && <span className="coach-student-pill coach-student-pill-accent">Objetivo: {studentGoal.goal_name}</span>}</div>
               </>}>
-              {program ? <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {assignment && <Link href={`/fer/progreso?student=${chosen.id}`} className="coach-progress-link">Ver progreso ↗</Link>}
+              {program ? <div className="grid grid-cols-2 gap-2">
                 <AutoConfirmSelect key={`mesocycle-${chosen.id}-${program.current_week}`} name="value" label="Mesociclo" currentValue={mesocycleForWeek(program.current_week)} options={[1, 2, 3].map(number => ({ value: number, label: `Mesociclo ${number}` }))} action={editProgramWeekAction} hidden={{ studentId: chosen.id, expectedWeek: program.current_week, part: 3 }} message="La posición actual del alumno cambiará. ¿Confirmás el nuevo mesociclo?" />
                 <AutoConfirmSelect key={`week-${chosen.id}-${program.current_week}`} name="value" label="Semana" currentValue={localWeek(program.current_week)} options={[1, 2, 3, 4, 5].map(number => ({ value: number, label: `Semana ${number}` }))} action={editProgramWeekAction} hidden={{ studentId: chosen.id, expectedWeek: program.current_week, part: 5 }} message="La posición actual del alumno cambiará. ¿Confirmás la nueva semana?" />
               </div> : <InitialProgramPosition studentId={chosen.id} action={setProgramPositionAction} />}
-              <details className="mt-4 border-t border-line pt-4"><summary className="cursor-pointer text-sm font-bold text-accent-soft">{studentGoal ? "✎ Editar objetivo" : "+ Elegir objetivo"}</summary>
-              <ConfirmSubmit action={assignStudentGoalAction} message="¿Confirmás el cambio de objetivo?" className="mt-3 grid gap-3 sm:max-w-lg">
+              {availableTemplates.length ? <div className="coach-template-select"><AutoConfirmSelect key={`template-${chosen.id}-${assignment?.id ?? "none"}`} name="templateId" label="Plantilla asignada" currentValue={assignment?.template_id ?? ""} options={[...(!assignment ? [{ value: "", label: "Seleccionar plantilla" }] : []), ...availableTemplates.map(template => ({ value: template.id, label: template.id === assignment?.template_id ? `${template.name} (en uso)` : template.name }))]} action={assignAction} hidden={{ studentId: chosen.id }} message={assignment ? "ATENCIÓN: al cambiar la plantilla se perderán los cambios personalizados de la rutina que ves ahora. La rutina anterior y el historial de entrenamiento se conservarán, pero dejarán de ser la rutina activa. ¿Confirmás el cambio?" : "¿Confirmás la asignación de esta plantilla?"} /></div> : <p className="mt-3 text-sm text-muted">{templates.length ? "Las plantillas disponibles ya se usaron en este mesociclo. Para volver a una anterior se necesita una opción de reutilización que conserve el historial." : "Creá una plantilla con al menos un ejercicio antes de asignarla."}</p>}
+              <details className="coach-goal-panel"><summary>{studentGoal ? "✎  Editar objetivo" : "+  Elegir objetivo"}</summary>
+               <ConfirmSubmit action={assignStudentGoalAction} message="¿Confirmás el cambio de objetivo?" className="coach-goal-form grid gap-3">
                 <input type="hidden" name="studentId" value={chosen.id} />
                 <ModalSelect name="goalId" label="Objetivo" defaultValue={goals.some(goal => goal.id === studentGoal?.goal_id) ? studentGoal!.goal_id : ""} options={goals.map(goal => ({ value: goal.id, label: goal.name }))} required />
                 <details className="rounded-lg border border-line p-3 text-sm"><summary className="cursor-pointer font-semibold text-accent-soft">Ver definiciones de objetivos</summary><ul className="mt-3 space-y-2 text-muted">{goals.map(goal => <li key={goal.id}><strong className="text-ink">{goal.name}:</strong> {goal.default_definition}</li>)}</ul></details>
                 <label className="text-sm font-semibold" htmlFor="definitionOverride">Definición personalizada (opcional)</label>
                 <textarea id="definitionOverride" name="definitionOverride" className="field" maxLength={1000} defaultValue={studentGoal?.definition_override ?? ""} placeholder="Dejá vacío para usar la definición predeterminada" />
-                <PendingButton className="btn btn-primary w-full" >Guardar objetivo</PendingButton>
+                 <PendingButton className="btn btn-primary w-full" >Guardar objetivo</PendingButton>
                 {studentGoal && <p className="text-sm text-muted"><strong>{studentGoal.goal_name}:</strong> {getEffectiveGoalDefinition(studentGoal)}</p>}
               </ConfirmSubmit></details>
-              {availableTemplates.length ? <div className="mt-4 sm:max-w-sm"><AutoConfirmSelect key={`template-${chosen.id}-${assignment?.id ?? "none"}`} name="templateId" label="Plantilla" currentValue={assignment?.template_id ?? ""} options={[...(!assignment ? [{ value: "", label: "Seleccionar plantilla" }] : []), ...availableTemplates.map(template => ({ value: template.id, label: template.id === assignment?.template_id ? `${template.name} (en uso)` : template.name }))]} action={assignAction} hidden={{ studentId: chosen.id }} message={assignment ? "ATENCIÓN: al cambiar la plantilla se perderán los cambios personalizados de la rutina que ves ahora. La rutina anterior y el historial de entrenamiento se conservarán, pero dejarán de ser la rutina activa. ¿Confirmás el cambio?" : "¿Confirmás la asignación de esta plantilla?"} /></div> : <p className="mt-3 text-sm text-muted">{templates.length ? "Las plantillas disponibles ya se usaron en este mesociclo. Para volver a una anterior se necesita una opción de reutilización que conserve el historial." : "Creá una plantilla con al menos un ejercicio antes de asignarla."}</p>}
-              {assignment && <Link href={`/fer/progreso?student=${chosen.id}`} className="btn btn-secondary mt-3 text-sm">Ver progreso</Link>}
               </ProgramEditPanel>
             </section>
 
-            {assignment && day && <section id="personalizar-rutina" className="card min-w-0 p-4 sm:p-5">
+            {assignment && day && <section id="personalizar-rutina" className="card coach-routine-card min-w-0 p-4 sm:p-5">
               <h2 className="text-lg font-black uppercase">Personalizar rutina</h2>
-              <nav className="day-strip mt-3 flex max-w-full gap-2 overflow-x-auto pb-2" aria-label="Semanas del mesociclo">
-                {[1, 2, 3, 4, 5].map(number => <Link key={number} href={`/fer?student=${chosen.id}&edit=1&week=${number}&day=${day.weekday}`} className={`btn shrink-0 text-sm ${number === week ? "btn-primary" : "btn-secondary"}`}>Semana {number}</Link>)}
+              <nav className="coach-tabs day-strip mt-4" aria-label="Semanas del mesociclo">
+                {[1, 2, 3, 4, 5].map(number => <Link key={number} href={`/fer?student=${chosen.id}&edit=1&week=${number}&day=${day.weekday}`} aria-current={number === week ? "page" : undefined} className={`coach-tab ${number === week ? "coach-tab-active" : ""}`}>Sem {number}</Link>)}
               </nav>
-              <nav className="day-strip mt-3 flex max-w-full gap-2 overflow-x-auto pb-2" aria-label="Días de la rutina">
-                {days.map(item => <Link key={item.id} href={`/fer?student=${chosen.id}&edit=1&week=${week}&day=${item.weekday}`} className={`btn shrink-0 text-sm ${item.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[item.weekday]}</Link>)}
+              <nav className="coach-tabs coach-tabs-days day-strip mt-2" aria-label="Días de la rutina">
+                {days.map(item => <Link key={item.id} href={`/fer?student=${chosen.id}&edit=1&week=${week}&day=${item.weekday}`} aria-current={item.id === day.id ? "page" : undefined} className={`coach-tab ${item.id === day.id ? "coach-tab-active" : ""}`}>{weekdayNames[item.weekday].slice(0, 3)}</Link>)}
               </nav>
-              <h3 className="mt-3 border-l-2 border-accent pl-3 text-base font-bold">{day.title}</h3>
+              <div className="coach-day-heading"><h3>{day.title}</h3><span>{day.blocks.reduce((total, block) => total + block.exercises.length, 0)} ejercicios</span></div>
               <div className="mt-4 space-y-5">
                 {day.blocks.map(block => <section key={block.id}>
                   <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-accent-soft">{block.name}</h4>
                   <div className="space-y-2">{block.exercises.map((exercise, index) => <details name="coach-exercises" key={exercise.id} className="exercise-card group min-w-0">
                     <RoutineExerciseSummary index={index} name={exercise.name} sets={exercise.sets} prescription={exercise.prescription} techniqueName={exercise.technique_name} rest={exercise.rest} />
-                    <form action={updateExerciseAction} className="mt-4 grid min-w-0 gap-3 border-t border-line pt-4 md:grid-cols-2">
+                   <form id={`coach-exercise-${exercise.id}`} action={updateExerciseAction} className="coach-exercise-form grid min-w-0 gap-3 border-t border-line pt-4 md:grid-cols-2">
                       <input type="hidden" name="id" value={exercise.id} /><input type="hidden" name="studentId" value={chosen.id} /><input type="hidden" name="day" value={day.weekday} /><input type="hidden" name="week" value={week} />
                       <label className="min-w-0 text-sm md:col-span-2">Ejercicio<input className="field mt-1" name="name" defaultValue={exercise.name} required maxLength={120} /></label>
-                      <label className="min-w-0 text-sm">Series<input className="field mt-1" name="sets" type="number" min="1" max="100" defaultValue={exercise.sets ?? ""} /></label>
-                      <label className="min-w-0 text-sm">Repeticiones o tiempo<input className="field mt-1" name="prescription" defaultValue={exercise.prescription ?? ""} /></label>
-                      <label className="min-w-0 text-sm">Peso<input className="field mt-1" name="weight" defaultValue={exercise.weight ?? ""} /></label>
-                      <label className="min-w-0 text-sm">RPE<input className="field mt-1" name="rpe" defaultValue={exercise.rpe ?? ""} /></label>
-                      <label className="min-w-0 text-sm">Descanso (ej. 90 s)<input className="field mt-1" name="rest" defaultValue={exercise.rest ?? ""} /></label>
+                       <div className="coach-metrics md:col-span-2"><label className="min-w-0 text-sm">Series<input className="field mt-1" name="sets" type="number" min="1" max="100" defaultValue={exercise.sets ?? ""} /></label>
+                       <label className="min-w-0 text-sm">Reps / tiempo<input className="field mt-1" name="prescription" defaultValue={exercise.prescription ?? ""} /></label>
+                       <label className="min-w-0 text-sm">Peso (kg)<input className="field mt-1" name="weight" defaultValue={exercise.weight ?? ""} /></label></div>
+                       <label className="min-w-0 text-sm">RPE<input className="field mt-1" name="rpe" defaultValue={exercise.rpe ?? ""} /></label>
+                       <label className="min-w-0 text-sm">Descanso (ej. 90 s)<input className="field mt-1" name="rest" defaultValue={exercise.rest ?? ""} /></label>
+                       <ModalSelect compact name="techniqueId" label="Técnica" defaultValue={exercise.technique_id ?? ""} options={[{ value: "", label: "Sin técnica" }, ...techniques.map(technique => ({ value: technique.id, label: technique.name }))]} />
+                       <ModalSelect compact name="partnerExerciseId" label="Ejercicio asociado" defaultValue={exercise.partner_exercise_id ?? ""} options={[{ value: "", label: "Sin asociación" }, ...block.exercises.filter(other => other.id !== exercise.id).map(other => ({ value: other.id, label: other.name }))]} />
                       <label className="min-w-0 text-sm md:col-span-2">Descripción<textarea className="field mt-1" name="description" defaultValue={exercise.description ?? ""} /></label>
                       <label className="min-w-0 text-sm md:col-span-2">Instrucciones<textarea className="field mt-1" name="instructions" defaultValue={exercise.instructions ?? ""} /></label>
                       <label className="min-w-0 text-sm md:col-span-2">Comentarios<textarea className="field mt-1" name="comments" defaultValue={exercise.comments ?? ""} /></label>
-                      <ModalSelect compact name="techniqueId" label="Técnica" defaultValue={exercise.technique_id ?? ""} options={[{ value: "", label: "Sin técnica" }, ...techniques.map(technique => ({ value: technique.id, label: technique.name }))]} />
-                      <ModalSelect compact name="partnerExerciseId" label="Ejercicio asociado" defaultValue={exercise.partner_exercise_id ?? ""} options={[{ value: "", label: "Sin asociación" }, ...block.exercises.filter(other => other.id !== exercise.id).map(other => ({ value: other.id, label: other.name }))]} />
-                      <PendingButton className="btn btn-primary w-full md:col-span-2" >Guardar cambios</PendingButton>
+                       <PendingButton className="btn btn-primary w-full md:col-span-2">Guardar cambios</PendingButton>
                     </form>
-                    <div className="mt-3 flex justify-end"><ConfirmAction label={`Quitar ${exercise.name} de esta rutina`} message={exercise.partner_exercise_id ? "Se quitará este ejercicio solo de la rutina del alumno. La asociación y técnica del ejercicio vinculado se desactivarán. La plantilla original no cambiará. Esta acción no se permite si el día ya tiene registros." : "Se quitará este ejercicio solo de la rutina del alumno. La plantilla original no cambiará. Esta acción no se permite si el día ya tiene registros."} action={removeAssignmentExerciseAction} hidden={{ studentId: chosen.id, exerciseId: exercise.id, week, day: day.weekday }} /></div>
+                    <div className="coach-exercise-actions"><ConfirmAction label={`Quitar ${exercise.name} de esta rutina`} message={exercise.partner_exercise_id ? "Se quitará este ejercicio solo de la rutina del alumno. La asociación y técnica del ejercicio vinculado se desactivarán. La plantilla original no cambiará. Esta acción no se permite si el día ya tiene registros." : "Se quitará este ejercicio solo de la rutina del alumno. La plantilla original no cambiará. Esta acción no se permite si el día ya tiene registros."} action={removeAssignmentExerciseAction} hidden={{ studentId: chosen.id, exerciseId: exercise.id, week, day: day.weekday }} /></div>
                   </details>)}</div>
                   <details className="mt-3 rounded-lg border border-line p-3"><summary className="cursor-pointer text-sm font-bold text-accent-soft">+ Agregar ejercicio de la biblioteca</summary><form action={addAssignmentExerciseAction} className="mt-3 grid gap-2"><input type="hidden" name="studentId" value={chosen.id} /><input type="hidden" name="blockId" value={block.id} /><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={day.weekday} /><ModalSelect name="catalogExerciseId" label="Ejercicio de la biblioteca" defaultValue="" options={catalog.map(item => ({ value: item.id, label: `${item.name} · ${item.work_type_name}` }))} required /><PendingButton className="btn btn-primary w-fit">Agregar ejercicio</PendingButton></form></details>
                 </section>)}

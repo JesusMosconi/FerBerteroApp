@@ -1,12 +1,10 @@
-"use client";
-
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 export function ProgramEditPanel({ studentName, summary, children }: { studentName: string; summary: ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const initials = studentName.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("");
   return <>
-    <div className="flex items-center gap-2"><h2 className="min-w-0 flex-1 text-xl font-bold">{studentName}</h2><button type="button" className="icon-button" aria-label={`Editar programa de ${studentName}`} title="Editar programa" aria-expanded={open} aria-controls="program-edit-controls" onClick={() => setOpen(!open)}>✎</button></div>
+    <div className="coach-student-heading"><span className="coach-student-avatar" aria-hidden="true">{initials}</span><div className="min-w-0 flex-1"><p className="coach-section-kicker">Alumno seleccionado</p><h2 className="break-words text-lg font-bold leading-tight">{studentName}</h2></div></div>
     {summary}
-    {open && <div id="program-edit-controls" className="mt-4 border-t border-line pt-4">{children}</div>}
+    <div className="coach-student-controls">{children}</div>
   </>;
 }
