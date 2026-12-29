@@ -13,7 +13,6 @@ import { ConfirmAction } from "@/components/inline-management";
 import { isActivationBlock } from "@/modules/tracking/activation";
 import { parseRestSeconds, youtubeThumbnailUrl } from "@/modules/exercises/media";
 import { ExerciseResultForms } from "@/components/exercise-result-forms";
-import { RestTimer } from "@/components/rest-timer";
 import { getProgramPosition, getWeeklyDayStatus, localWeek } from "@/modules/program/service";
 import { ProgramOverview } from "@/components/program-overview";
 import { advanceProgramWeekAction } from "@/app/fer/program-actions";
@@ -54,12 +53,13 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
       {!assignment && <p className="mt-3 text-sm text-muted">Tu rutina aparecerá cuando Fer la asigne.</p>}
       {goal && <section className="card mt-4 p-4" aria-label="Tu objetivo"><p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Tu objetivo</p><h2 className="mt-1 text-lg font-black">{goal.goal_name}</h2><p className="mt-2 text-sm leading-relaxed text-muted">{getEffectiveGoalDefinition(goal)}</p></section>}
       {program && <ProgramOverview week={program.current_week} goalName={goal?.goal_name} />}
-      {program && program.current_week < 15 && <ConfirmAction label="Cerrar semana y avanzar" message={`Semana ${program.current_week}: ${weeklyDays.length - unfinishedDays.length} de ${weeklyDays.length} días finalizados. ${unfinishedDays.length ? `Quedarán registrados como no realizados: ${unfinishedDays.map(day => weekdayNames[day.weekday]).join(", ")}.` : "Todos los días planificados están finalizados."} ¿Confirmás el avance a la semana ${program.current_week + 1}?`} action={advanceProgramWeekAction} hidden={{ studentId: student.id, expectedWeek: program.current_week }} triggerText="Cerrar semana y avanzar" />}
+      {!program && assignment && <p className="card mt-4 p-4 text-sm text-muted">La finalización semanal estará disponible cuando Fer configure tu posición en el programa.</p>}
 
       {selected ? <>
         <nav aria-label="Semanas del mesociclo" className="day-strip mt-6 flex max-w-full gap-2 overflow-x-auto pb-2">
           {[1, 2, 3, 4, 5].map(number => <Link key={number} href={`/alumno/${student.id}?week=${number}&day=${selected.weekday}`} className={`btn shrink-0 text-sm ${number === week ? "btn-primary" : "btn-secondary"}`}>Semana {number}</Link>)}
         </nav>
+        {program && program.current_week < 15 && <section className="weekly-close-action mt-3" aria-label="Finalización de la semana"><ConfirmAction label={`Finalizar semana ${program.current_week}`} message={`Semana ${program.current_week}: ${weeklyDays.length - unfinishedDays.length} de ${weeklyDays.length} días finalizados. ${unfinishedDays.length ? `Quedarán registrados como no realizados: ${unfinishedDays.map(day => weekdayNames[day.weekday]).join(", ")}.` : "Todos los días planificados están finalizados."} ¿Confirmás el avance a la semana ${program.current_week + 1}?`} action={advanceProgramWeekAction} hidden={{ studentId: student.id, expectedWeek: program.current_week }} triggerText={`Finalizar semana ${program.current_week} y avanzar`} /><p className="mt-2 text-xs text-muted">Los días no realizados quedarán registrados al confirmar.</p></section>}
         <nav aria-label="Días de entrenamiento" className="day-strip mt-6 flex max-w-full gap-2 overflow-x-auto pb-2">
           {days.map(day => <Link key={day.id} href={`/alumno/${student.id}?week=${week}&day=${day.weekday}`} className={`btn shrink-0 text-sm ${selected.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[day.weekday]}</Link>)}
         </nav>
@@ -93,7 +93,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                   {exercise.instructions && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">{exercise.instructions}</p>}
                   {activation && exercise.technique_name && <details className="technique-details mt-3"><summary>{exercise.technique_name}</summary><div className="mt-3 space-y-2 text-xs leading-relaxed"><p><strong>Simple:</strong> {exercise.technique_simple}</p><p><strong>Técnico:</strong> {exercise.technique_technical}</p><p><strong>Ejemplo:</strong> {exercise.technique_example}</p>{exercise.partner_exercise_name && <p><strong>Ejercicio asociado:</strong> {exercise.partner_exercise_name}</p>}</div></details>}
                   {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-3 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso indicado: ${exercise.weight}`, exercise.rpe && `RPE indicado: ${exercise.rpe}`, exercise.rest && `Descanso: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
-                  {activation ? <div className="mt-4"><RestTimer seconds={parseRestSeconds(exercise.rest) ?? 90} /><p className="mt-2 text-xs text-muted">Activación · seguí las indicaciones, sin registro individual.</p></div> : <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} restSeconds={parseRestSeconds(exercise.rest)} results={exerciseResults} finalized={!!selectedSession?.finalized_at} technique={exercise.technique_name ? { name: exercise.technique_name, simple: exercise.technique_simple, technical: exercise.technique_technical, example: exercise.technique_example, partner: exercise.partner_exercise_name } : null} />}
+                  {activation ? <p className="mt-4 text-xs text-muted">Activación · seguí las indicaciones, sin registro individual.</p> : <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} restSeconds={parseRestSeconds(exercise.rest)} results={exerciseResults} finalized={!!selectedSession?.finalized_at} technique={exercise.technique_name ? { name: exercise.technique_name, simple: exercise.technique_simple, technical: exercise.technique_technical, example: exercise.technique_example, partner: exercise.partner_exercise_name } : null} />}
                 </div>
               </details>{showCheck && <div className="exercise-card-check">
                 {canToggle ? <form action={saveExerciseResultAction}>

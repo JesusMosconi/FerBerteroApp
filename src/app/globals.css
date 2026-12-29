@@ -149,6 +149,8 @@ a { text-decoration: none; }
 .training-day-button { border-radius: 999px; background: #111; color: #fff; }
 .training-day-button:hover { background: #303030; }
 .finalize-day-action > button { width: 100%; border-color: #ff6b00; background: #ff6b00; color: #111; font-size: .875rem; }
+.weekly-close-action > button { width: 100%; min-height: 3rem; border-color: #ff6b00; background: #242424; color: #fff; font-size: .875rem; font-weight: 800; }
+.weekly-close-action > button:hover { background: #3b2a1e; }
 .progress-tile { min-width: 0; border: 1px solid #363636; border-radius: 1.25rem; padding: 1rem; background: #171717; color: #fff; }
 .progress-tile-light { border-color: #fff; background: #fff; color: #151515; }
 .progress-eyebrow { font-size: .7rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
