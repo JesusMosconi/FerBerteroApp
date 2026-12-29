@@ -11,11 +11,12 @@ S5. Audit missing pending-button and route-loading states and add only applicabl
 S6. The client may advance with unfinished days. Confirmation identifies them and the weekly close records them as not done, not as completed sessions. Advancing and recording are atomic.
 
 ## Tasks
-T1 [S1-S4] inline, implemented; visual browser check pending, commit pending — client and admin UI.
-T2 [S5] inline, implemented; visual browser check pending, commit pending — loading-state audit.
-T3 [S6] inline, implemented; PostgreSQL integration check pending, commit pending — weekly closure schema, service, action, history and tests. Risk: item 1 (persisted data).
+T1 [S1-S4] inline, implemented; visual browser check pending, commit 3a84246 — client and admin UI.
+T2 [S5] inline, implemented; visual browser check pending, commit 3a84246 — loading-state audit.
+T3 [S6] inline, implemented; Preview PostgreSQL SQL integration check passed, commit 3a84246 — weekly closure schema, service, action, history and tests. Risk: item 1 (persisted data).
 
 ## Log
 L1: User requested nine visual changes for the client, then added client-confirmed weekly advancement that permits unfinished days while recording them. User authorized local implementation with "Listo. Trabaja". No remote operation was authorized.
 L2: Existing weekly advance is client-authorized but only increments current_week; there is no persisted skipped-day record. Existing next-env.d.ts modification and .codex-attachments/ are unrelated and must remain untouched.
 L3: Implemented client-side and coach card/UI changes, pending indicators, and a weekly closure snapshot bound to the exact assignment. An independent verifier found and rechecked two corrected blockers: late completion after weekly close, and duplicate history under another assignment. Focused tests, full unit suite (33 pass, 4 skipped), typecheck and build passed. A disposable local PostgreSQL 18 cluster could not start under this environment (`pg_ctl` restricted token error 87/3), so no migration or transaction integration check was run. The temp directory was removed. No remote database or deployment was touched.
+L4: User explicitly authorized applying migration 010 and testing on the existing Neon Preview branch only. Confirmed FerBerteroApp project `square-resonance-17799840`, non-default branch `br-snowy-glitter-b6omi0dn` (Preview branch), database `neondb`. Applied both migration tables in one transaction. Two transactional SQL probes validated one completed and one missed day at week 5→6, stale-week update rejection, closed-week guard, and exact assignment history filtering. Both probes rolled back to savepoints; post-check found zero probe students/templates/closures/outcomes. This verified SQL behavior on Preview, not execution of the TypeScript service or the visual UI. Production was untouched.
