@@ -9,12 +9,12 @@ import { getStudentAssignment } from "@/modules/assignments/service";
 import { getAssignmentDays, weekInput, weekdayNames } from "@/modules/routines/repository";
 import { getDayResults, getStudentCompletions } from "@/modules/tracking/service";
 import { requireClient } from "@/modules/auth/session";
-import { logoutAction } from "@/app/auth-actions";
 import { ConfirmAction } from "@/components/inline-management";
 import { isActivationBlock } from "@/modules/tracking/activation";
 import { parseRestSeconds, youtubeThumbnailUrl } from "@/modules/exercises/media";
 import { ExerciseResultForms } from "@/components/exercise-result-forms";
-import { getProgramPosition, localWeek } from "@/modules/program/service";
+import { RestTimer } from "@/components/rest-timer";
+import { getProgramPosition, getWeeklyDayStatus, localWeek } from "@/modules/program/service";
 import { ProgramOverview } from "@/components/program-overview";
 import { advanceProgramWeekAction } from "@/app/fer/program-actions";
 
@@ -32,6 +32,8 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   if (!student) notFound();
   const goal = await getStudentGoal(student.id);
   const program = await getProgramPosition(student.id);
+  const weeklyDays = program && program.current_week < 15 ? await getWeeklyDayStatus(student.id, program.current_week) : [];
+  const unfinishedDays = weeklyDays.filter(day => !day.completed);
   const week = weekInput.safeParse(query.week).success ? weekInput.parse(query.week) : program ? localWeek(program.current_week) : 1;
   const assignment = await getStudentAssignment(student.id);
   const days = assignment ? await getAssignmentDays(assignment.id, week) : [];
@@ -44,17 +46,15 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
   const results = selected ? await getDayResults(student.id, selected.id, performedOn) : [];
   const selectedSession = completions.find(completion => completion.assignment_day_id === selected?.id && completion.performed_on === performedOn);
 
-  return <main className="mx-auto min-h-screen w-full max-w-5xl px-5 pb-20 pt-5 sm:px-8 sm:pt-8">
+  return <main className="client-workspace mx-auto min-h-screen w-full max-w-5xl px-5 pb-20 pt-5 sm:px-8 sm:pt-8">
     <BrandHeader view="Alumno" />
     <div className="mx-auto w-full max-w-2xl">
       <p className="text-xs font-bold uppercase tracking-[.2em] text-accent">Hola, {student.name}</p>
       <h1 className="mt-2 text-3xl font-black uppercase leading-none sm:text-4xl">Tu entrenamiento</h1>
-      <p className="mt-3 text-sm text-muted">{assignment?.template_name ?? "Tu rutina aparecerá cuando Fer la asigne."}</p>
+      {!assignment && <p className="mt-3 text-sm text-muted">Tu rutina aparecerá cuando Fer la asigne.</p>}
       {goal && <section className="card mt-4 p-4" aria-label="Tu objetivo"><p className="text-xs font-bold uppercase tracking-widest text-accent-soft">Tu objetivo</p><h2 className="mt-1 text-lg font-black">{goal.goal_name}</h2><p className="mt-2 text-sm leading-relaxed text-muted">{getEffectiveGoalDefinition(goal)}</p></section>}
       {program && <ProgramOverview week={program.current_week} goalName={goal?.goal_name} />}
-      {program && program.current_week < 15 && <ConfirmAction label="Avanzar a la semana siguiente" message={`¿Confirmás el avance de la semana ${program.current_week} a la ${program.current_week + 1}? Tu historial se conservará.`} action={advanceProgramWeekAction} hidden={{ studentId: student.id, expectedWeek: program.current_week }} triggerText="Avanzar a la semana siguiente" />}
-      <nav className="mt-4 flex items-center gap-4 text-xs font-semibold text-accent-soft"><a href="/change-password">Cambiar contraseña</a><ConfirmAction label="Cerrar sesión" message="¿Querés cerrar tu sesión ahora?" action={logoutAction} hidden={{}} triggerText="⎋ Cerrar sesión" danger /></nav>
-      <Link href={`/alumno/${student.id}/progreso`} className="btn btn-secondary mt-4 text-sm">Ver mi progreso</Link>
+      {program && program.current_week < 15 && <ConfirmAction label="Cerrar semana y avanzar" message={`Semana ${program.current_week}: ${weeklyDays.length - unfinishedDays.length} de ${weeklyDays.length} días finalizados. ${unfinishedDays.length ? `Quedarán registrados como no realizados: ${unfinishedDays.map(day => weekdayNames[day.weekday]).join(", ")}.` : "Todos los días planificados están finalizados."} ¿Confirmás el avance a la semana ${program.current_week + 1}?`} action={advanceProgramWeekAction} hidden={{ studentId: student.id, expectedWeek: program.current_week }} triggerText="Cerrar semana y avanzar" />}
 
       {selected ? <>
         <nav aria-label="Semanas del mesociclo" className="day-strip mt-6 flex max-w-full gap-2 overflow-x-auto pb-2">
@@ -63,11 +63,10 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
         <nav aria-label="Días de entrenamiento" className="day-strip mt-6 flex max-w-full gap-2 overflow-x-auto pb-2">
           {days.map(day => <Link key={day.id} href={`/alumno/${student.id}?week=${week}&day=${day.weekday}`} className={`btn shrink-0 text-sm ${selected.id === day.id ? "btn-primary" : "btn-secondary"}`}>{weekdayNames[day.weekday]}</Link>)}
         </nav>
-        <section className="training-day-hero mt-4 p-5 sm:p-6">
+        <section className="training-day-hero mt-4 p-4 sm:p-5">
           <p className="text-xs font-black uppercase tracking-wider">Semana {week} · {weekdayNames[selected.weekday]} · día planificado</p>
-          <h2 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">{selected.title}</h2>
-          <p className="mt-1 text-sm font-semibold">{assignment?.template_name}</p>
-          <form method="get" className="mt-5 flex flex-wrap items-end gap-2"><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><label className="text-xs font-bold">Fecha realizada<input className="field training-day-date mt-1" type="date" name="date" defaultValue={performedOn} required /></label><PendingButton className="btn training-day-button text-xs" >Ver fecha</PendingButton></form>
+          <h2 className="mt-1 text-xl font-black leading-tight sm:text-2xl">{selected.title}</h2>
+          <form method="get" className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><label className="text-xs font-bold">Fecha realizada<input className="field training-day-date mt-1" type="date" name="date" defaultValue={performedOn} required /></label><PendingButton className="btn training-day-button text-xs" >Ver fecha</PendingButton></form>
           <p className="mt-2 text-xs">Si entrenás otro día, la fecha real queda registrada por separado.</p>
         </section>
 
@@ -81,7 +80,7 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
               const canToggle = !activation && !selectedSession?.finalized_at && (!completed || exerciseResults[0].mode === "completed");
               const showCheck = !activation && (canToggle || completed);
               return <li key={exercise.id} className="min-w-0">
-              <div className="exercise-card"><details className="group min-w-0" open={query.exercise === String(exercise.id)}>
+              <div className="exercise-card"><details name="client-exercises" className="group min-w-0" open={query.exercise === String(exercise.id)}>
                 <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 ${showCheck ? "pr-13" : ""}`}>
                   <span className="exercise-number grid size-10 shrink-0 place-items-center rounded-full text-xs font-black">{blockLetter}{index + 1}</span>
                   <span className="min-w-0 flex-1 wrap-anywhere"><strong className="block text-sm font-black leading-snug">{exercise.name}</strong><span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-muted">{(exercise.sets || exercise.prescription) && <span className="exercise-prescription">{exercise.sets && exercise.prescription ? `${exercise.sets} × ${exercise.prescription}` : exercise.sets ? `${exercise.sets} series` : exercise.prescription}</span>}{exercise.technique_name && <span className="technique-pill">{exercise.technique_name}</span>}{exercise.rest && <span>◷ {exercise.rest}</span>}</span></span>
@@ -94,12 +93,12 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
                   {exercise.instructions && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">{exercise.instructions}</p>}
                   {activation && exercise.technique_name && <details className="technique-details mt-3"><summary>{exercise.technique_name}</summary><div className="mt-3 space-y-2 text-xs leading-relaxed"><p><strong>Simple:</strong> {exercise.technique_simple}</p><p><strong>Técnico:</strong> {exercise.technique_technical}</p><p><strong>Ejemplo:</strong> {exercise.technique_example}</p>{exercise.partner_exercise_name && <p><strong>Ejercicio asociado:</strong> {exercise.partner_exercise_name}</p>}</div></details>}
                   {(exercise.weight || exercise.rpe || exercise.rest || exercise.comments) && <p className="mt-3 text-xs leading-relaxed text-muted">{[exercise.weight && `Peso indicado: ${exercise.weight}`, exercise.rpe && `RPE indicado: ${exercise.rpe}`, exercise.rest && `Descanso: ${exercise.rest}`, exercise.comments].filter(Boolean).join(" · ")}</p>}
-                  {activation ? <p className="mt-4 text-xs text-muted">Activación · seguí las indicaciones, sin registro individual.</p> : <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} restSeconds={parseRestSeconds(exercise.rest)} results={exerciseResults} finalized={!!selectedSession?.finalized_at} technique={exercise.technique_name ? { name: exercise.technique_name, simple: exercise.technique_simple, technical: exercise.technique_technical, example: exercise.technique_example, partner: exercise.partner_exercise_name } : null} />}
+                  {activation ? <div className="mt-4"><RestTimer seconds={parseRestSeconds(exercise.rest) ?? 90} /><p className="mt-2 text-xs text-muted">Activación · seguí las indicaciones, sin registro individual.</p></div> : <ExerciseResultForms studentId={student.id} dayId={selected.id} exerciseId={exercise.id} week={week} day={selected.weekday} performedOn={performedOn} sets={exercise.sets} restSeconds={parseRestSeconds(exercise.rest)} results={exerciseResults} finalized={!!selectedSession?.finalized_at} technique={exercise.technique_name ? { name: exercise.technique_name, simple: exercise.technique_simple, technical: exercise.technique_technical, example: exercise.technique_example, partner: exercise.partner_exercise_name } : null} />}
                 </div>
               </details>{showCheck && <div className="exercise-card-check">
                 {canToggle ? <form action={saveExerciseResultAction}>
                   <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="exerciseId" value={exercise.id} /><input type="hidden" name="week" value={week} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="performedOn" value={performedOn} /><input type="hidden" name="mode" value="completed" /><input type="hidden" name="quickComplete" value="true" />
-                  <button type="submit" name="undoQuickComplete" value={completed ? "true" : "false"} aria-label={`Completado sin datos: ${exercise.name}`} aria-pressed={completed} title={completed ? "Desmarcar completado" : "Completar sin datos"} className={`exercise-check ${completed ? "exercise-check-done" : ""}`}><ExerciseCheckIcon /></button>
+                  <PendingButton name="undoQuickComplete" value={completed ? "true" : "false"} aria-label={`Completado sin datos: ${exercise.name}`} aria-pressed={completed} title={completed ? "Desmarcar completado" : "Completar sin datos"} className={`exercise-check ${completed ? "exercise-check-done" : ""}`}><ExerciseCheckIcon /></PendingButton>
                 </form> : <span role="img" aria-label={`${exercise.name}: completado (solo lectura)`} title="Resultados registrados" className="exercise-check exercise-check-done"><ExerciseCheckIcon /></span>}
               </div>}</div>
             </li>;
@@ -107,11 +106,10 @@ export default async function StudentPage({ params, searchParams }: { params: Pr
           </section>; })}
         </div>
 
-        {selectedSession?.finalized_at ? <section className="card mx-auto mt-6 w-full max-w-xl p-4 text-center"><strong className="text-accent-soft">Día finalizado</strong><p className="mt-2 text-xs text-muted">{selectedSession.done_count} de {selectedSession.total_count} ejercicios registrados · podés consultar el entrenamiento, pero no editarlo.</p></section> : <form action={completeDayAction} className="mx-auto mt-6 w-full max-w-xl">
-          <input type="hidden" name="studentId" value={student.id} /><input type="hidden" name="dayId" value={selected.id} /><input type="hidden" name="day" value={selected.weekday} /><input type="hidden" name="week" value={week} /><input type="hidden" name="performedOn" value={performedOn} />
-          <PendingButton  className="btn btn-primary w-full">Finalizar día (sin completar ejercicios pendientes)</PendingButton>
+        {selectedSession?.finalized_at ? <section className="card mx-auto mt-6 w-full max-w-xl p-4 text-center"><strong className="text-accent-soft">Día finalizado</strong><p className="mt-2 text-xs text-muted">{selectedSession.done_count} de {selectedSession.total_count} ejercicios registrados · podés consultar el entrenamiento, pero no editarlo.</p></section> : <div className="mx-auto mt-6 w-full max-w-xl">
+          <div className="finalize-day-action"><ConfirmAction label="Finalizar día" message="¿Confirmás que querés finalizar este día? Los ejercicios pendientes no se marcarán como completados." action={completeDayAction} hidden={{ studentId: student.id, dayId: selected.id, day: selected.weekday, week, performedOn }} triggerText="Finalizar día (sin completar ejercicios pendientes)" /></div>
           <p className="mt-2 text-center text-xs text-muted">{selectedSession ? `${selectedSession.done_count} de ${selectedSession.total_count} ejercicios completados${selectedSession.finalized_at ? " · día cerrado" : " · día abierto"}` : "Los ejercicios no cargados quedarán pendientes."}</p>
-        </form>}
+        </div>}
       </> : <p className="card mt-6 p-4 text-sm">Todavía no tenés una rutina asignada.</p>}
     </div>
   </main>;

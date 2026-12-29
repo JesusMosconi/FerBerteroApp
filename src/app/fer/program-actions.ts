@@ -34,7 +34,7 @@ export async function editProgramWeekAction(form: FormData) {
 export async function advanceProgramWeekAction(form: FormData) {
   const studentId = Number(form.get("studentId"));
   await requireClient(studentId);
-  await advanceProgramWeek({ studentId, expectedWeek: form.get("expectedWeek") });
+  if (!await advanceProgramWeek({ studentId, expectedWeek: form.get("expectedWeek") })) throw new Error("Program week changed before confirmation");
   revalidatePath("/fer");
   revalidatePath(`/alumno/${studentId}`);
   redirect(`/alumno/${studentId}`);

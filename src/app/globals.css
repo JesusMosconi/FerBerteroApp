@@ -78,6 +78,16 @@ a { text-decoration: none; }
   .coach-header .header-menu .menu-links { display: grid; }
   .coach-header .header-menu .menu-links a { width: 100%; font-size: .9rem; }
   .admin-workspace { margin-left: 15rem !important; width: calc(100% - 15rem) !important; max-width: none !important; }
+  .client-workspace { margin-left: 4.5rem !important; width: calc(100% - 4.5rem) !important; max-width: none !important; }
+  .client-workspace .header-menu { position: fixed; top: 0; bottom: 0; left: 0; right: auto; z-index: 41; width: 4.5rem; height: 100dvh; margin: 0; overflow: hidden; padding: 1.25rem .55rem; border-right: 1px solid #80421e; background: #141414; transition: width .22s ease; }
+  .client-workspace .header-menu:hover, .client-workspace .header-menu:focus-within { width: 15rem; box-shadow: 1rem 0 2rem #0008; }
+  .client-workspace .header-menu .menu-brand { display: flex; width: 13.5rem; opacity: 0; transition: opacity .18s ease; }
+  .client-workspace .header-menu:hover .menu-brand, .client-workspace .header-menu:focus-within .menu-brand { opacity: 1; }
+  .client-workspace .header-menu .menu-links { display: grid; width: 13.5rem; }
+  .client-workspace .header-menu .menu-links a { width: 100%; font-size: .9rem; }
+  .client-workspace .header-menu .menu-links a span, .client-workspace .header-menu .menu-footer { opacity: 0; transition: opacity .18s ease; }
+  .client-workspace .header-menu:hover .menu-links a span, .client-workspace .header-menu:focus-within .menu-links a span, .client-workspace .header-menu:hover .menu-footer, .client-workspace .header-menu:focus-within .menu-footer { opacity: 1; }
+  .client-workspace .header-menu .menu-footer { width: 13.5rem; }
 }
 .modal-select-label { display: block; margin-bottom: .35rem; font-size: .875rem; font-weight: 600; }
 .modal-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; cursor: pointer; }
@@ -138,6 +148,7 @@ a { text-decoration: none; }
 .training-day-date { border-color: #111; background: #111; color: #fff; }
 .training-day-button { border-radius: 999px; background: #111; color: #fff; }
 .training-day-button:hover { background: #303030; }
+.finalize-day-action > button { width: 100%; border-color: #ff6b00; background: #ff6b00; color: #111; font-size: .875rem; }
 .progress-tile { min-width: 0; border: 1px solid #363636; border-radius: 1.25rem; padding: 1rem; background: #171717; color: #fff; }
 .progress-tile-light { border-color: #fff; background: #fff; color: #151515; }
 .progress-eyebrow { font-size: .7rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
@@ -167,11 +178,13 @@ a { text-decoration: none; }
 .technique-details { border-radius: 1rem; padding: .8rem; background: #f4f4f5; color: #171717; }
 .technique-details summary { cursor: pointer; font-size: .75rem; font-weight: 900; text-transform: uppercase; }
 .training-metrics .field { min-height: 40px; padding: .45rem .6rem; font-size: .85rem; }
-.rpe-badge { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: .25rem; border-radius: 999px; padding: .3rem .55rem; background: #111; color: white; font-size: .68rem; white-space: nowrap; }
+.rpe-badge { display: flex; min-height: 40px; min-width: 0; align-items: center; justify-content: space-between; gap: .15rem; border-radius: 999px; padding: .25rem .35rem; background: #111; color: white; font-size: clamp(.5rem, 2.1vw, .68rem); white-space: nowrap; }
 .rpe-badge span:last-child { border-radius: 999px; padding: .2rem .4rem; background: #ff6b00; color: #111; }
 .rpe-slider input { cursor: pointer; }
 .training-actions .btn { min-height: 42px; padding: .45rem .35rem; font-size: .66rem; font-weight: 900; line-height: 1.15; letter-spacing: 0; }
 .training-actions .training-action-button { min-width: 0; }
+.exercise-detail .rest-timer { border-color: #111; background: #111; color: #fff; }
+.exercise-detail .rest-timer-running { border-color: #111; background: #fff; color: #111; }
 .training-actions .btn:disabled { cursor: not-allowed; opacity: .55; }
 .exercise-chevron { color: #fff; }
 details[open] .exercise-chevron { transform: rotate(180deg); }

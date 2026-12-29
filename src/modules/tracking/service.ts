@@ -1,11 +1,23 @@
 import { pool } from "@/db/client";
 import { z } from "zod";
 import { suggestedSetNumber } from "./sets";
+import type { PoolClient } from "pg";
 
 const id = z.coerce.number().int().positive();
 const date = z.iso.date();
 const metrics = z.object({ weight: z.coerce.number().min(0).max(999999.99), reps: z.coerce.number().int().positive().max(1000), rpe: z.coerce.number().min(1).max(10).multipleOf(0.5) });
 const resultInput = z.object({ studentId: id, dayId: id, exerciseId: id, performedOn: date, mode: z.enum(["completed", "representative", "per_set"]), weight: z.unknown().optional(), reps: z.unknown().optional(), rpe: z.unknown().optional(), quickComplete: z.boolean().optional(), undoQuickComplete: z.boolean().optional() });
+
+async function ensureWeekOpen(client: PoolClient, studentId: number, dayId: number) {
+  await client.query("SELECT current_week FROM student_programs WHERE student_id=$1 FOR SHARE", [studentId]);
+  const position = await client.query<{ closed: boolean }>(`SELECT EXISTS (
+    SELECT 1 FROM weekly_closures w WHERE w.student_id=a.student_id
+      AND w.global_week=(a.mesocycle_number-1)*5+d.week_number
+  ) AS closed FROM assignment_days d JOIN assignments a ON a.id=d.assignment_id
+    WHERE d.id=$1 AND a.student_id=$2`, [dayId, studentId]);
+  if (!position.rowCount) throw new Error("Client day not found");
+  if (position.rows[0].closed) throw new Error("This week is already closed");
+}
 
 export async function saveExerciseResult(input: unknown) {
   const data = resultInput.parse(input);
@@ -13,6 +25,7 @@ export async function saveExerciseResult(input: unknown) {
   const client = await pool().connect();
   try {
     await client.query("BEGIN");
+    await ensureWeekOpen(client, data.studentId, data.dayId);
     const dayLock = await client.query("SELECT d.id FROM assignment_days d JOIN assignments a ON a.id=d.assignment_id WHERE d.id=$1 AND a.student_id=$2 FOR SHARE OF d", [data.dayId, data.studentId]);
     if (!dayLock.rowCount) throw new Error("Client day not found");
     const owned = await client.query<{ sets: number | null }>("SELECT e.sets FROM assignment_exercises e JOIN assignment_blocks b ON b.id=e.block_id JOIN assignment_days d ON d.id=b.day_id JOIN assignments a ON a.id=d.assignment_id WHERE e.id=$1 AND d.id=$2 AND a.student_id=$3 AND lower(trim(b.name)) <> lower('Activación')", [data.exerciseId, data.dayId, data.studentId]);
@@ -59,8 +72,15 @@ export async function saveExerciseResult(input: unknown) {
 
 export async function completeDay(input: unknown) {
   const { studentId, dayId, performedOn } = z.object({ studentId: id, dayId: id, performedOn: date.optional() }).parse(input);
-  const result = await pool().query("INSERT INTO completions(assignment_day_id,performed_on,finalized_at) SELECT d.id,COALESCE($3::date,(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date),now() FROM assignment_days d JOIN assignments a ON a.id=d.assignment_id WHERE d.id=$1 AND a.student_id=$2 ON CONFLICT(assignment_day_id,performed_on) DO UPDATE SET finalized_at=COALESCE(completions.finalized_at,now()) WHERE completions.finalized_at IS NULL RETURNING id", [dayId, studentId, performedOn ?? null]);
-  return !!result.rowCount;
+  const client = await pool().connect();
+  try {
+    await client.query("BEGIN");
+    await ensureWeekOpen(client, studentId, dayId);
+    const result = await client.query("INSERT INTO completions(assignment_day_id,performed_on,finalized_at) SELECT d.id,COALESCE($3::date,(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date),now() FROM assignment_days d JOIN assignments a ON a.id=d.assignment_id WHERE d.id=$1 AND a.student_id=$2 ON CONFLICT(assignment_day_id,performed_on) DO UPDATE SET finalized_at=COALESCE(completions.finalized_at,now()) WHERE completions.finalized_at IS NULL RETURNING id", [dayId, studentId, performedOn ?? null]);
+    await client.query("COMMIT");
+    return !!result.rowCount;
+  } catch (error) { await client.query("ROLLBACK"); throw error; }
+  finally { client.release(); }
 }
 
 export async function getDayResults(studentId: number, dayId: number, performedOn: string) {

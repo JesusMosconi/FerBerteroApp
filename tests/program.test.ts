@@ -55,21 +55,30 @@ test("goal-specific guidance is shown only when Fer supplied it", () => {
   assert.equal(programContent(8, "Fuerza/Potencia").goalWeekFocus, null);
 });
 
-test("a retried manual advance keeps the original expected week", async () => {
+test("a retried client advance snapshots unfinished days only once", async () => {
   const originalUrl = process.env.DATABASE_URL;
   const globalPool = globalThis as unknown as { ferPool?: unknown };
   const originalPool = globalPool.ferPool;
   const calls: unknown[][] = [];
   process.env.DATABASE_URL = "postgresql://unused/unused";
-  globalPool.ferPool = { query: async (sql: string, args: unknown[]) => {
-    assert.match(sql, /current_week=\$2/);
-    calls.push(args);
-    return { rowCount: calls.length === 1 ? 1 : 0 };
-  } };
+  globalPool.ferPool = { connect: async () => ({
+    query: async (sql: string, args?: unknown[]) => {
+      calls.push([sql, args]);
+      if (sql.includes("SELECT current_week")) return { rows: [{ current_week: calls.filter(([statement]) => String(statement).includes("SELECT current_week")).length === 1 ? 5 : 6 }] };
+      if (sql.includes("FROM assignments")) return { rows: [{ id: 31 }] };
+      if (sql.includes("FROM assignment_days")) return { rows: [{ weekday: 1, title: "Lower body", completed: true }, { weekday: 3, title: "Upper body", completed: false }] };
+      return { rowCount: 1, rows: [] };
+    }, release: () => {},
+  }) };
   try {
     assert.equal(await advanceProgramWeek({ studentId: 7, expectedWeek: 5 }), true);
     assert.equal(await advanceProgramWeek({ studentId: 7, expectedWeek: 5 }), false);
-    assert.deepEqual(calls, [[7, 5], [7, 5]]);
+    assert.deepEqual(calls.filter(([sql]) => String(sql).includes("INSERT INTO weekly_day_outcomes")).map(([, args]) => args),
+      [[7, 5, 1, "Lower body", true], [7, 5, 3, "Upper body", false]]);
+    assert.equal(calls.filter(([sql]) => String(sql).includes("INSERT INTO weekly_closures")).length, 1);
+    assert.deepEqual(calls.find(([sql]) => String(sql).includes("INSERT INTO weekly_closures"))?.[1], [7, 5, 31]);
+    assert.equal(calls.filter(([sql]) => String(sql).includes("COMMIT")).length, 1);
+    assert.equal(calls.filter(([sql]) => String(sql).includes("ROLLBACK")).length, 1);
   } finally {
     globalPool.ferPool = originalPool;
     if (originalUrl === undefined) delete process.env.DATABASE_URL;

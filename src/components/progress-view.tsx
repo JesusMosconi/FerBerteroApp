@@ -1,9 +1,11 @@
 import { getStudentProgress } from "@/modules/tracking/service";
 import { exerciseRecords, groupPerformance, performanceMetrics, weeklyPerformance } from "@/modules/tracking/progress";
 import { weekdayNames } from "@/modules/routines/repository";
+import { getWeeklyOutcomes } from "@/modules/program/service";
 
 export async function ProgressView({ studentId, assignmentId, role }: { studentId: number; assignmentId: number; role: "student" | "coach" }) {
   const progress = await getStudentProgress(studentId, assignmentId);
+  const weeklyOutcomes = await getWeeklyOutcomes(studentId, assignmentId);
   const metrics = performanceMetrics(progress.performance);
   const weeks = weeklyPerformance(progress.performance).reverse();
   const records = exerciseRecords(progress.performance);
@@ -43,6 +45,7 @@ export async function ProgressView({ studentId, assignmentId, role }: { studentI
         </article>)}
       </div> : <p className="mt-3 text-sm text-muted">Todavía no hay series con valores registrados.</p>}
     </details>}
+    {weeklyOutcomes.length > 0 && <section className="progress-tile"><h2 className="progress-eyebrow">Semanas cerradas</h2><ul className="mt-4 grid gap-2 sm:grid-cols-2">{weeklyOutcomes.map(day => <li key={`${day.global_week}-${day.weekday}`} className="rounded-xl border border-line p-3 text-sm"><strong>Semana {day.global_week} · {weekdayNames[day.weekday]}</strong><span className="mt-1 block text-xs text-muted">{day.title} · {day.completed ? "realizado" : "no realizado"}</span></li>)}</ul></section>}
     <section className="progress-tile"><h2 className="progress-eyebrow">{role === "student" ? "Calendario de entrenos" : "Últimos entrenos"}</h2>{progress.currentSessions.length ? <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{progress.currentSessions.map((session, index) => <li key={`${session.assignment_day_id}-${session.performed_on}-${index}`} className={`progress-session ${session.finalized_at ? "progress-session-done" : ""}`}><strong className="block text-sm">Semana {session.week_number} · {weekdayNames[session.weekday]}</strong><span className="mt-1 block text-xs">{session.performed_on} · {session.finalized_at ? "finalizado" : "en curso"}</span><span className="mt-1 block text-xs">{session.done_count}/{session.total_count} ejercicios registrados</span></li>)}</ul> : <p className="mt-4 text-sm text-muted">Todavía no hay sesiones registradas.</p>}</section>
   </div>;
 }

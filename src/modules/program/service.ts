@@ -34,9 +34,41 @@ export async function setProgramPosition(input: unknown): Promise<void> {
 
 export async function advanceProgramWeek(input: unknown): Promise<boolean> {
   const { studentId, expectedWeek } = advanceInput.parse(input);
-  const result = await pool().query(
-    "UPDATE student_programs SET current_week=current_week+1,updated_at=now() WHERE student_id=$1 AND current_week=$2 AND current_week<15 RETURNING current_week", [studentId, expectedWeek]);
-  return !!result.rowCount;
+  const client = await pool().connect();
+  try {
+    await client.query("BEGIN");
+    const position = await client.query<{ current_week: number }>("SELECT current_week FROM student_programs WHERE student_id=$1 FOR UPDATE", [studentId]);
+    if (position.rows[0]?.current_week !== expectedWeek || expectedWeek >= 15) {
+      await client.query("ROLLBACK");
+      return false;
+    }
+    const assignment = await client.query<{ id: number }>("SELECT id FROM assignments WHERE student_id=$1 AND mesocycle_number=$2 ORDER BY created_at DESC,id DESC LIMIT 1", [studentId, mesocycleForWeek(expectedWeek)]);
+    const days = assignment.rows[0] ? await client.query<{ weekday: number; title: string; completed: boolean }>(`SELECT d.weekday,d.title,EXISTS(
+      SELECT 1 FROM completions c WHERE c.assignment_day_id=d.id AND c.finalized_at IS NOT NULL
+    ) AS completed FROM assignment_days d WHERE d.assignment_id=$1 AND d.week_number=$2 ORDER BY d.weekday`, [assignment.rows[0].id, localWeek(expectedWeek)]) : { rows: [] };
+    await client.query("INSERT INTO weekly_closures(student_id,global_week,assignment_id) VALUES($1,$2,$3)", [studentId, expectedWeek, assignment.rows[0]?.id ?? null]);
+    for (const day of days.rows) await client.query(
+      "INSERT INTO weekly_day_outcomes(student_id,global_week,weekday,title,completed) VALUES($1,$2,$3,$4,$5)",
+      [studentId, expectedWeek, day.weekday, day.title, day.completed]);
+    await client.query("UPDATE student_programs SET current_week=current_week+1,updated_at=now() WHERE student_id=$1 AND current_week=$2", [studentId, expectedWeek]);
+    await client.query("COMMIT");
+    return true;
+  } catch (error) { await client.query("ROLLBACK"); throw error; }
+  finally { client.release(); }
+}
+
+export async function getWeeklyDayStatus(studentId: number, globalWeek: number) {
+  const assignment = await pool().query<{ id: number }>("SELECT id FROM assignments WHERE student_id=$1 AND mesocycle_number=$2 ORDER BY created_at DESC,id DESC LIMIT 1", [studentId, mesocycleForWeek(globalWeek)]);
+  if (!assignment.rows[0]) return [];
+  return (await pool().query<{ weekday: number; title: string; completed: boolean }>(`SELECT d.weekday,d.title,EXISTS(
+    SELECT 1 FROM completions c WHERE c.assignment_day_id=d.id AND c.finalized_at IS NOT NULL
+  ) AS completed FROM assignment_days d WHERE d.assignment_id=$1 AND d.week_number=$2 ORDER BY d.weekday`, [assignment.rows[0].id, localWeek(globalWeek)])).rows;
+}
+
+export async function getWeeklyOutcomes(studentId: number, assignmentId: number) {
+  return (await pool().query<{ global_week: number; weekday: number; title: string; completed: boolean }>(`SELECT o.global_week,o.weekday,o.title,o.completed FROM weekly_day_outcomes o
+    JOIN weekly_closures c ON c.student_id=o.student_id AND c.global_week=o.global_week
+    WHERE o.student_id=$1 AND c.assignment_id=$2 ORDER BY o.global_week,o.weekday`, [studentId, assignmentId])).rows;
 }
 
 export async function editProgramWeek(input: unknown): Promise<boolean> {

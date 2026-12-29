@@ -97,7 +97,7 @@ export default async function FerPage({ searchParams }: { searchParams: Promise<
               <div className="mt-4 space-y-5">
                 {day.blocks.map(block => <section key={block.id}>
                   <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-accent-soft">{block.name}</h4>
-                  <div className="space-y-2">{block.exercises.map((exercise, index) => <details key={exercise.id} className="exercise-card group min-w-0">
+                  <div className="space-y-2">{block.exercises.map((exercise, index) => <details name="coach-exercises" key={exercise.id} className="exercise-card group min-w-0">
                     <RoutineExerciseSummary index={index} name={exercise.name} sets={exercise.sets} prescription={exercise.prescription} techniqueName={exercise.technique_name} rest={exercise.rest} />
                     <form action={updateExerciseAction} className="mt-4 grid min-w-0 gap-3 border-t border-line pt-4 md:grid-cols-2">
                       <input type="hidden" name="id" value={exercise.id} /><input type="hidden" name="studentId" value={chosen.id} /><input type="hidden" name="day" value={day.weekday} /><input type="hidden" name="week" value={week} />
