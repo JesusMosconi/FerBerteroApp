@@ -131,5 +131,5 @@ export async function enableClientAccount(accountId: unknown): Promise<void> {
 }
 
 export async function listClientAccounts() {
-  return (await pool().query<{ id: number; student_id: number; name: string; username: string; disabled_at: Date | null }>("SELECT a.id,a.student_id,s.name,a.username,a.disabled_at FROM auth_accounts a JOIN students s ON s.id=a.student_id WHERE a.role='client' ORDER BY s.name")).rows;
+  return (await pool().query<{ id: number; student_id: number; name: string; username: string; disabled_at: Date | null; has_assignments: boolean }>("SELECT a.id,a.student_id,s.name,a.username,a.disabled_at,EXISTS(SELECT 1 FROM assignments assigned WHERE assigned.student_id=a.student_id) AS has_assignments FROM auth_accounts a JOIN students s ON s.id=a.student_id WHERE a.role='client' ORDER BY s.name")).rows;
 }
